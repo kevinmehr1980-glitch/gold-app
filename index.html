@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.priceto.day https://apiv2.nobitex.ir; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>طلا‌یاب — محاسبه نرخ طلا و سکه</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css?v=10">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>🥇 طلا<span class="g">یاب</span></h1>
+      <span class="badge" id="badge"></span>
+    </div>
+    <button class="theme-btn" id="themeBtn" title="تغییر تم">☀️</button>
+  </header>
+
+  <!-- ============ تب نرخ‌ها ============ -->
+  <section class="tab-page active" id="page-rates">
+    <div class="card">
+      <h2>طلا <small>خودکار یا از مظنه دستی</small></h2>
+      <div class="rate-row"><span class="lbl">مظنه (هر مثقال)<small class="rate-meta" id="r-mazaneh-meta"></small></span><span class="val" id="r-mazaneh"></span></div>
+      <div class="rate-row"><span class="lbl">گرم ۱۸ عیار <small id="r-bubble18"></small><small class="rate-meta" id="r-g18-meta"></small></span><span class="val" id="r-g18"></span></div>
+      <div class="rate-row"><span class="lbl">گرم ۲۴ عیار<small class="rate-meta" id="r-g24-meta"></small></span><span class="val" id="r-g24"></span></div>
+    </div>
+    <div class="card" id="fxCard" hidden>
+      <h2>ارز <small>بر حسب تومان</small></h2>
+      <div id="fxRates"></div>
+    </div>
+    <div class="card">
+      <h2>سکه‌های بانک مرکزی <small>با حباب</small></h2>
+      <div id="coinRates"></div>
+    </div>
+    <div class="card">
+      <h2>سکه پارسیان <small>بر اساس گرم ۱۸ عیار</small></h2>
+      <div id="parsianRates"></div>
+    </div>
+    <button class="btn sec" id="refreshBtn">🔄 به‌روزرسانی نرخ</button>
+  </section>
+
+  <!-- ============ تب خرید طلا ============ -->
+  <section class="tab-page" id="page-buy">
+    <div class="card">
+      <h2>ماشین‌حساب خرید طلا (صرافی)</h2>
+      <div class="field">
+        <label>وزن</label>
+        <input type="text" id="b-weight" inputmode="decimal" min="0" step="any" placeholder="مثلاً ۵٫۲۵">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>واحد</label>
+          <select id="b-unit">
+            <option value="gram">گرم</option>
+            <option value="mesghal">مثقال (۴٫۶۰۸۳ گرم)</option>
+            <option value="sot">سوت (۱۰۰۰ سوت = ۱ گرم)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>عیار</label>
+          <select id="b-karat">
+            <option value="18" selected>۱۸ عیار</option>
+            <option value="24">۲۴ عیار (آب‌شده)</option>
+            <option value="21">۲۱ عیار</option>
+            <option value="22">۲۲ عیار</option>
+            <option value="14">۱۴ عیار</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>اجرت ٪</label><input type="text" id="b-ojrat" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label>سود ٪</label><input type="text" id="b-sood" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label>مالیات ٪</label><input type="text" id="b-tax" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      <div class="result" id="buy-result" hidden></div>
+      <div class="hint">
+        مالیات فقط روی (اجرت + سود) اعمال می‌شود. عرف بازار: سود فروشنده روی (ارزش طلا + اجرت) حساب می‌شود. نرخ‌ها را می‌توانید در تب «تنظیمات» عوض کنید.
+      </div>
+    </div>
+    <div class="card">
+      <h2>با بودجه مشخص چند گرم؟</h2>
+      <div class="field">
+        <label>بودجه (تومان)</label>
+        <input type="text" id="b-budget" inputmode="decimal" min="0" step="any">
+      </div>
+      <div class="result" id="budget-result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ تب فروش آب‌شده ============ -->
+  <section class="tab-page" id="page-sell">
+    <div class="card">
+      <h2>فروش طلا به صرافی (آب‌شده)</h2>
+      <div class="row2">
+        <div class="field"><label>وزن (گرم)</label><input type="text" id="s-weight" inputmode="decimal" min="0" step="any"></div>
+        <div class="field">
+          <label>عیار</label>
+          <select id="s-karat">
+            <option value="18" selected>۱۸ عیار</option>
+            <option value="24">۲۴ عیار (خالص)</option>
+            <option value="21">۲۱ عیار</option>
+            <option value="22">۲۲ عیار</option>
+            <option value="14">۱۴ عیار</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>اجرت صرافی ٪ (کسر از فروش)</label><input type="text" id="s-fee" inputmode="decimal" min="0" step="any"></div>
+      <div class="result" id="sell-result" hidden></div>
+      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید و در حالت خودکار و دستی اعمال می‌شود.</div>
+    </div>
+  </section>
+
+  <!-- ============ تب سکه ============ -->
+  <section class="tab-page" id="page-coin">
+    <div class="card">
+      <h2>خرید سکه + حباب</h2>
+      <div class="field">
+        <label>گروه سکه</label>
+        <div class="opts" id="c-group">
+          <button type="button" class="opt on" data-v="cbi">بانک مرکزی</button>
+          <button type="button" class="opt" data-v="par">پارسیان (۱۸ عیار)</button>
+        </div>
+        <label>نوع سکه</label>
+        <div class="opts" id="c-type"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>قیمت هر سکه (تومان)</label><input type="text" id="c-price" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label>تعداد</label><input type="text" id="c-count" inputmode="numeric" min="1" step="1" value="1"></div>
+      </div>
+      <div class="result" id="coin-result" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ تب تنظیمات ============ -->
+  <section class="tab-page" id="page-settings">
+    <div class="card">
+      <h2>منبع نرخ</h2>
+      <div class="opts" id="set-mode">
+        <button type="button" class="opt" data-v="auto">خودکار (اینترنت)</button>
+        <button type="button" class="opt" data-v="manual">دستی</button>
+      </div>
+      <div class="hint">فقط گرم ۱۸، سکه امامی و ارزها منبع بیرونی دارند؛ باقی نرخ‌ها محاسباتی یا دستی‌اند. منبع و زمان هر ردیف داخل همان ردیف نوشته می‌شود. اگر اینترنت نباشد، نرخ ذخیره‌شده با برچسب قدیمی یا مقادیر دستی استفاده می‌شود.</div>
+    </div>
+    <div class="card">
+      <h2>نرخ‌های پایه (تنظیم دستی)</h2>
+      <div class="field"><label>مظنه — هر مثقال (تومان)</label><input type="text" id="set-mazaneh" inputmode="decimal"></div>
+      <div class="field"><label>نرخ آب‌شده — هر گرم طلای خالص (تومان)</label><input type="text" id="set-abshode" inputmode="decimal"></div>
+      <div class="hint">گرم ۱۸ و ۲۴ از مظنه محاسبه می‌شوند. نرخ آب‌شده جداگانه وارد می‌شود چون ممکن است کمی با گرم ۲۴ محاسبه‌شده اختلاف داشته باشد.</div>
+    </div>
+    <div class="card">
+      <h2>قیمت سکه‌های بانک مرکزی (تومان)</h2>
+      <div id="set-coins"></div>
+    </div>
+    <div class="card">
+      <h2>درصدهای پیش‌فرض</h2>
+      <div class="row3">
+        <div class="field"><label>اجرت ٪</label><input type="text" id="set-ojrat" inputmode="decimal"></div>
+        <div class="field"><label>سود ٪</label><input type="text" id="set-sood" inputmode="decimal"></div>
+        <div class="field"><label>مالیات ٪</label><input type="text" id="set-tax" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label>اجرت صرافی موقع فروش ٪</label><input type="text" id="set-fee" inputmode="decimal"></div>
+    </div>
+    <button class="btn" id="saveBtn">💾 ذخیره تنظیمات</button>
+    <button class="btn sec" id="resetBtn">بازگشت به مقادیر نمونه</button>
+    <div class="hint">تنظیمات فقط روی همین دستگاه ذخیره می‌شود (بدون سرور).</div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button data-tab="rates" class="active"><span class="ic">📈</span>نرخ‌ها</button>
+  <button data-tab="buy"><span class="ic">🛒</span>خرید طلا</button>
+  <button data-tab="sell"><span class="ic">💰</span>فروش</button>
+  <button data-tab="coin"><span class="ic">🪙</span>سکه</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>تنظیمات</button>
+</nav>
+
+<script src="engine.js?v=6"></script>
+<script src="app.js?v=14"></script>
+</body>
+</html>
