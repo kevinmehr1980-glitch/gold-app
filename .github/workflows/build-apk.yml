@@ -18,7 +18,9 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          "$SDKMANAGER" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+          # Bubblewrap only checks that <sdk>/bin or <sdk>/tools exists.
+          mkdir -p "$ANDROID_HOME/bin"
 
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
