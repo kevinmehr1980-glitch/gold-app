@@ -113,18 +113,15 @@ for (const sot of PERSIAN_SOTS) {
 }
 
 /**
- * محاسبه خرید سکه + حباب.
- * ارزش ذاتی = وزن × خلوص × نرخ گرم ۲۴
- * حباب = قیمت بازار − ارزش ذاتی (مثبت یعنی بازار بالاتر از طلای داخلش است)
+ * محاسبه خرید سکه.
+ * ارزش طلای هر سکه = وزن × خلوص × نرخ گرم ۲۴؛ مبلغ کل = قیمت بازار × تعداد
  */
 function coinDeal({ price, count, coinKey, geram24 }) {
   const c = COINS[coinKey] || PARSIAN[coinKey];
   const intrinsicEach = c.weight * c.purity * geram24;
   const intrinsic = intrinsicEach * count;
   const total = price * count;
-  const bubbleEach = price - intrinsicEach;
-  const bubblePct = intrinsicEach > 0 ? (bubbleEach / intrinsicEach) * 100 : 0;
-  return { title: c.title, intrinsicEach, intrinsic, total, bubbleEach, bubblePct };
+  return { title: c.title, intrinsicEach, intrinsic, total };
 }
 
 /** تبدیل واحدهای بازار: مثقال، گرم، سوت (هر ۱۰۰۰ سوت = ۱ گرم) */

@@ -10,7 +10,7 @@
   --gold-fill: #d4a943;
   --gold-dim: #8a6f2e;
   --green: #4cc38a;
-  --red: #e5654f;
+  --red: #f0846e;
   --border: #2c3342;
 }
 [data-theme="light"] {
@@ -36,6 +36,7 @@ html { font-size: 16px; }
 body {
   font-family: Abar, AbarFaNum, 'Segoe UI', Tahoma, sans-serif;
   background: var(--bg); color: var(--text);
+  line-height: 1.55;
   min-height: 100vh;
   padding-bottom: calc(84px + env(safe-area-inset-bottom)); /* جای نوار پایین و Home Indicator */
 }
@@ -46,7 +47,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 header h1 { font-size: 1.15rem; font-weight: 800; }
 header h1 .g { color: var(--gold); }
 .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.badge { font-size: .7rem; color: var(--muted); background: var(--card2); border: 1px solid var(--border);
+.badge { font-size: .75rem; color: var(--muted); background: var(--card2); border: 1px solid var(--border);
   border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .badge.err { color: #f0b25b; border-color: #e0a04a; }
 .badge.stale { color: var(--red); border-color: var(--red); }
@@ -71,20 +72,18 @@ nav.tabs button.active { color: var(--gold); font-weight: 700; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
   padding: 14px 16px; margin-bottom: 12px; }
 .card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 10px; color: var(--gold); }
-.card h2 small { color: var(--muted); font-weight: 400; font-size: .72rem; margin-inline-start: 6px; }
+.card h2 small { color: var(--muted); font-weight: 400; font-size: .75rem; margin-inline-start: 6px; }
 
 /* نرخ‌ها */
 .rate-row { display: flex; justify-content: space-between; align-items: center;
   padding: 9px 0; border-bottom: 1px dashed var(--border); }
 .rate-row:last-child { border-bottom: none; }
 .rate-row .lbl { font-size: .85rem; color: var(--text); }
-.rate-row .lbl small { display: block; color: var(--muted); font-size: .72rem; }
-.rate-row .lbl small.rate-meta { color: var(--muted); font-size: .68rem; margin-top: 3px; }
+.rate-row .lbl small { display: block; color: var(--muted); font-size: .75rem; }
+.rate-row .lbl small.rate-meta { color: var(--muted); font-size: .75rem; margin-top: 3px; }
 .rate-row .val { font-size: .95rem; font-weight: 700; direction: ltr; }
-.rate-row .val small { color: var(--muted); font-weight: 400; font-size: .7rem; }
-.bubble-pos { color: var(--red); }
-.bubble-neg { color: var(--green); }
-.updated { color: var(--muted); font-size: .72rem; margin-top: 10px; text-align: center; }
+.rate-row .val small { color: var(--muted); font-weight: 400; font-size: .75rem; }
+.updated { color: var(--muted); font-size: .75rem; margin-top: 10px; text-align: center; }
 
 /* فرم */
 .field { margin-bottom: 12px; }
@@ -96,7 +95,10 @@ nav.tabs button.active { color: var(--gold); font-weight: 700; }
   font-size: 1.05rem; padding: 11px 12px; outline: none;
 }
 .field input:focus, .field select:focus { border-color: var(--gold); }
+.field input:disabled { opacity: .65; cursor: not-allowed; }
 .field select option { background: var(--card2); color: var(--text); }
+.field-error { display: block; margin-top: 4px; color: var(--red); font-size: .75rem; line-height: 1.6; }
+.field-error[hidden] { display: none; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .opt { flex: 1 1 auto; background: var(--card2); color: var(--muted); border: 1px solid var(--border);
   border-radius: 10px; padding: 9px 10px; font-family: inherit; font-size: .85rem; cursor: pointer; }
@@ -120,7 +122,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
   padding: 12px; cursor: pointer; margin-top: 12px;
 }
 .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
-.hint { color: var(--muted); font-size: .72rem; line-height: 1.9; margin-top: 10px; }
+.hint { color: var(--muted); font-size: .75rem; line-height: 1.9; margin-top: 10px; }
+.warning { color: var(--red); }
+.rate-note { color: var(--muted); background: var(--card2); border-inline-start: 3px solid var(--gold-dim);
+  border-radius: 8px; margin: 6px 0 10px; padding: 7px 9px; font-size: .78rem; line-height: 1.8; }
 .pos { color: var(--green); } .neg { color: var(--red); }
 .tab-page { display: none; }
 .tab-page.active { display: block; }

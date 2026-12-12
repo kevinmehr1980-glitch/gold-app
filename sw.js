@@ -1,34 +1,55 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v15';
-const ASSETS = ['./', './index.html', './styles.css?v=10', './engine.js?v=6', './app.js?v=14', './manifest.json',
+const CACHE = 'goldyab-v18';
+const ASSETS = ['./', './index.html', './styles.css?v=13', './engine.js?v=7', './app.js?v=17', './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './icons/icon-192.png', './icons/icon-512.png'];
 
+// فایل‌های اصلی نصب را می‌سازند؛ دارایی‌های اختیاری (فونت/آیکون) تنها به بقیه‌ی نصب لطمه نزنند.
+const REQUIRED = ['./', './index.html', './styles.css?v=13', './engine.js?v=7', './app.js?v=17', './manifest.json'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(REQUIRED);
+    await Promise.all(ASSETS.filter(a => !REQUIRED.includes(a)).map(a => c.add(a).catch(() => {})));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>
     Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+async function fetchAndCache(request, event, timeoutMs = 0) {
+  const ctrl = timeoutMs && typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(request, ctrl ? { signal: ctrl.signal } : undefined);
+    if (res.ok && res.type === 'basic') {
+      event.waitUntil(caches.open(CACHE).then(c => c.put(request, res.clone())).catch(() => {}));
+    }
+    return res;
+  } finally { if (timer) clearTimeout(timer); }
+}
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith((async () => {
-    try {
-      const res = await fetch(e.request);
-      if (res.ok && res.type === 'basic') {
-        e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, res.clone())).catch(() => {}));
-      }
-      return res;
-    } catch (err) {
-      const cached = await caches.match(e.request);
-      if (cached) return cached;
-      if (e.request.mode === 'navigate') {
+  if (e.request.mode === 'navigate') {
+    // ناوبری تازه است، اما شبکه کند نباید ورود به اپ را نامحدود متوقف کند.
+    e.respondWith((async () => {
+      try { return await fetchAndCache(e.request, e, 4000); }
+      catch (err) {
+        const cached = await caches.match(e.request);
+        if (cached) return cached;
         const shell = await caches.match('./index.html');
-        if (shell) return shell;
+        return shell || Response.error();
       }
-      return Response.error();
-    }
+    })());
+    return;
+  }
+  // دارایی‌های نسخه‌دار از کش سریع خوانده می‌شوند؛ URL جدید یعنی واکشی و کش نسخه جدید.
+  e.respondWith((async () => {
+    const cached = await caches.match(e.request);
+    if (cached) return cached;
+    try { return await fetchAndCache(e.request, e); }
+    catch (err) { return Response.error(); }
   })());
 });

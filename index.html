@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>طلا‌یاب — محاسبه نرخ طلا و سکه</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <div class="app">
@@ -26,7 +26,7 @@
     <div class="card">
       <h2>طلا <small>خودکار یا از مظنه دستی</small></h2>
       <div class="rate-row"><span class="lbl">مظنه (هر مثقال)<small class="rate-meta" id="r-mazaneh-meta"></small></span><span class="val" id="r-mazaneh"></span></div>
-      <div class="rate-row"><span class="lbl">گرم ۱۸ عیار <small id="r-bubble18"></small><small class="rate-meta" id="r-g18-meta"></small></span><span class="val" id="r-g18"></span></div>
+      <div class="rate-row"><span class="lbl">گرم ۱۸ عیار<small class="rate-meta" id="r-g18-meta"></small></span><span class="val" id="r-g18"></span></div>
       <div class="rate-row"><span class="lbl">گرم ۲۴ عیار<small class="rate-meta" id="r-g24-meta"></small></span><span class="val" id="r-g24"></span></div>
     </div>
     <div class="card" id="fxCard" hidden>
@@ -34,7 +34,7 @@
       <div id="fxRates"></div>
     </div>
     <div class="card">
-      <h2>سکه‌های بانک مرکزی <small>با حباب</small></h2>
+      <h2>سکه‌های بانک مرکزی <small>قیمت بازار</small></h2>
       <div id="coinRates"></div>
     </div>
     <div class="card">
@@ -77,6 +77,7 @@
         <div class="field"><label>سود ٪</label><input type="text" id="b-sood" inputmode="decimal" min="0" step="any"></div>
         <div class="field"><label>مالیات ٪</label><input type="text" id="b-tax" inputmode="decimal" min="0" step="any"></div>
       </div>
+      <div id="b-rate-note" class="rate-note" role="status"></div>
       <div class="result" id="buy-result" hidden></div>
       <div class="hint">
         مالیات فقط روی (اجرت + سود) اعمال می‌شود. عرف بازار: سود فروشنده روی (ارزش طلا + اجرت) حساب می‌شود. نرخ‌ها را می‌توانید در تب «تنظیمات» عوض کنید.
@@ -110,15 +111,17 @@
         </div>
       </div>
       <div class="field"><label>اجرت صرافی ٪ (کسر از فروش)</label><input type="text" id="s-fee" inputmode="decimal" min="0" step="any"></div>
+      <div id="s-rate-note" class="rate-note" role="status"></div>
+      <div id="s-rate-warning" class="hint warning" role="alert" hidden></div>
       <div class="result" id="sell-result" hidden></div>
-      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید و در حالت خودکار و دستی اعمال می‌شود.</div>
+      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید؛ پیش‌فرض «دستی» است و با انتخاب «محاسبه از گرم ۲۴» برابر گرم ۲۴ می‌شود.</div>
     </div>
   </section>
 
   <!-- ============ تب سکه ============ -->
   <section class="tab-page" id="page-coin">
     <div class="card">
-      <h2>خرید سکه + حباب</h2>
+      <h2>خرید سکه</h2>
       <div class="field">
         <label>گروه سکه</label>
         <div class="opts" id="c-group">
@@ -144,17 +147,27 @@
         <button type="button" class="opt" data-v="auto">خودکار (اینترنت)</button>
         <button type="button" class="opt" data-v="manual">دستی</button>
       </div>
-      <div class="hint">فقط گرم ۱۸، سکه امامی و ارزها منبع بیرونی دارند؛ باقی نرخ‌ها محاسباتی یا دستی‌اند. منبع و زمان هر ردیف داخل همان ردیف نوشته می‌شود. اگر اینترنت نباشد، نرخ ذخیره‌شده با برچسب قدیمی یا مقادیر دستی استفاده می‌شود.</div>
+      <div class="hint">فقط گرم ۱۸، سکه امامی و ارزها منبع بیرونی دارند؛ ارزهای دیگر ممکن است از منبع دوم (priceto.day یا نوبیتکس) بیایند. باقی نرخ‌ها محاسباتی یا دستی‌اند. منبع و زمان هر ردیف داخل همان ردیف نوشته می‌شود. اگر اینترنت نباشد، نرخ ذخیره‌شده با برچسب قدیمی یا مقادیر دستی استفاده می‌شود.</div>
     </div>
     <div class="card">
-      <h2>نرخ‌های پایه (تنظیم دستی)</h2>
+      <h2>نرخ‌های پایه و منبع آب‌شده</h2>
       <div class="field"><label>مظنه — هر مثقال (تومان)</label><input type="text" id="set-mazaneh" inputmode="decimal"></div>
-      <div class="field"><label>نرخ آب‌شده — هر گرم طلای خالص (تومان)</label><input type="text" id="set-abshode" inputmode="decimal"></div>
-      <div class="hint">گرم ۱۸ و ۲۴ از مظنه محاسبه می‌شوند. نرخ آب‌شده جداگانه وارد می‌شود چون ممکن است کمی با گرم ۲۴ محاسبه‌شده اختلاف داشته باشد.</div>
+      <div id="mazaneh-warning" class="hint warning" role="alert" hidden></div>
+      <div class="field">
+        <label for="set-abshode">نرخ آب‌شده — هر گرم طلای خالص (تومان)</label>
+        <div class="opts" id="set-abshode-mode" aria-label="منبع نرخ آب‌شده">
+          <button type="button" class="opt on" data-v="manual" aria-pressed="true">دستی</button>
+          <button type="button" class="opt" data-v="derived" aria-pressed="false">محاسبه از گرم ۲۴</button>
+        </div>
+        <input type="text" id="set-abshode" inputmode="decimal">
+      </div>
+      <div id="abshode-warning" class="hint warning" role="alert" hidden></div>
+      <div class="hint">گرم ۱۸ و ۲۴ از مظنه محاسبه می‌شوند. نرخ آب‌شده پیش‌فرض دستی است؛ برای برابرکردن آن با گرم ۲۴ محاسباتی، گزینه «محاسبه از گرم ۲۴» را انتخاب کنید. زمان تغییر نرخ دستی ذخیره و در نتایج نمایش داده می‌شود.</div>
     </div>
     <div class="card">
       <h2>قیمت سکه‌های بانک مرکزی (تومان)</h2>
       <div id="set-coins"></div>
+      <div id="coin-warning" class="hint warning" role="alert" hidden></div>
     </div>
     <div class="card">
       <h2>درصدهای پیش‌فرض</h2>
@@ -179,7 +192,7 @@
   <button data-tab="settings"><span class="ic">⚙️</span>تنظیمات</button>
 </nav>
 
-<script src="engine.js?v=6"></script>
-<script src="app.js?v=14"></script>
+<script src="engine.js?v=7"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
