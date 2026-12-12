@@ -52,6 +52,10 @@ jobs:
           echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
           echo "BUBBLEWRAP_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
 
+      - name: Write Bubblewrap manifest checksum (skips interactive prompt)
+        working-directory: twa
+        run: printf '%s' "$(sha1sum twa-manifest.json | cut -d' ' -f1)" > manifest-checksum.txt
+
       - name: Build APK and AAB
         working-directory: twa
         run: bubblewrap build --skipPwaValidation
