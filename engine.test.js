@@ -4,9 +4,13 @@ const E = require('./engine.js');
 let pass = 0, fail = 0;
 function eq(name, got, want, tol) {
   tol = tol != null ? tol : 1;
-  const ok = Math.abs(got - want) <= tol;
-  ok ? pass++ : fail++;
-  console.log((ok ? 'PASS' : 'FAIL') + ' | ' + name + ' | got=' + got.toFixed(0) + ' want=' + want.toFixed(0));
+  const cond = Math.abs(got - want) <= tol;
+  cond ? pass++ : fail++;
+  console.log((cond ? 'PASS' : 'FAIL') + ' | ' + name + ' | got=' + got.toFixed(0) + ' want=' + want.toFixed(0));
+}
+function check(name, cond) {
+  cond ? pass++ : fail++;
+  console.log((cond ? 'PASS' : 'FAIL') + ' | ' + name);
 }
 
 // مظنه ۱۱۴٬۰۹۸٬۰۰۰ تومان (نمونه واقعی بازار)
@@ -36,15 +40,15 @@ eq('خالص دست فروشنده', s.net, 10 * (18 / 24) * r.geram24 * 0.99, 1
 // سکه پارسیان ۵۰۰ سوت = نیم گرم ۱۸
 eq('پارسیان ۵۰۰ سوت', E.parsianPrice(r.geram18, 500), r.geram18 / 2, 1);
 
-// حباب سکه امامی: قیمت ۲۶۳٬۳۲۰٬۰۰۰
+// سکه امامی: قیمت ۲۶۳٬۳۲۰٬۰۰۰ — ارزش طلا و مبلغ کل، بدون عدد حباب
 const c = E.coinDeal({ price: 263320000, count: 1, coinKey: 'emami', geram24: r.geram24 });
-eq('ارزش ذاتی امامی', c.intrinsicEach, 8.133 * 0.9 * r.geram24, 100);
-eq('حباب امامی', c.bubbleEach, 263320000 - 8.133 * 0.9 * r.geram24, 100);
+eq('ارزش طلای امامی', c.intrinsicEach, 8.133 * 0.9 * r.geram24, 100);
+eq('مبلغ کل امامی', c.total, 263320000, 1);
+check('خروجی سکه بدون عدد حباب', !('bubbleEach' in c) && !('bubblePct' in c));
 
 // سکه پارسیان ۵۰۰ سوت با قیمت ذاتی: خلوص ۰٫۷۵ و وزن ۰٫۵ گرم
 const pc = E.coinDeal({ price: r.geram18 / 2, count: 1, coinKey: 'p500', geram24: r.geram24 });
-eq('ارزش ذاتی پارسیان ۵۰۰', pc.intrinsicEach, r.geram18 / 2, 1);
-eq('حباب پارسیان ۵۰۰ صفر', pc.bubbleEach, 0, 1);
+eq('ارزش طلای پارسیان ۵۰۰', pc.intrinsicEach, r.geram18 / 2, 1);
 
 // تبدیل واحد: ۱ مثقال = ۴٫۶۰۸۳ گرم = ۴۶۰۸٫۳ سوت
 eq('مثقال به گرم', E.convertUnits({ value: 1, from: 'mesghal', to: 'gram' }), 4.6083, 0.0001);

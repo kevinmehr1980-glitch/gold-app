@@ -5,11 +5,11 @@ const E = window.GoldEngine;
 
 /* ---------- ذخیره‌سازی تنظیمات ---------- */
 const DEFAULTS = {
-  mazaneh: 114098000,
-  abshode: 34950000,
+  mazaneh: 114098000, mazanehAt: null,
+  abshode: 34950000, abshodeMode: 'manual', abshodeAt: null,
   coins: { emami: 263320000, bahar: 260000000, baharOld: 258000000, half: 131000000, quarter: 108000000, gram: 39000000 },
   ojrat: 7, sood: 7, tax: 9, fee: 1,
-  auto: true, // نرخ خودکار از اینترنت (false = دستی)
+  auto: true, // نرخ خودکار اینترنتی طلا؛ آب‌شده به‌صورت پیش‌فرض دستی باقی می‌ماند
 };
 const LS_KEY = 'goldyab.settings.v1';
 const LS_LIVE = 'goldyab.live.v1';
@@ -20,6 +20,7 @@ const USDT_EVERY_MS = 60 * 1000; // تتر ۲۴ ساعته است؛ هر دقی�
 const NOBITEX_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls';
 const LIVE_ERROR_NETWORK = 'دریافت نرخ ناموفق بود؛ نرخ ذخیره‌شده، یا در نبود آن نرخ دستی، استفاده می‌شود';
 const LIVE_ERROR_STORAGE = 'نرخ دریافت شد، اما ذخیره آن ممکن نبود؛ پس از بستن صفحه پاک می‌شود';
+const LIVE_ERROR_INVALID = 'نرخ دریافت‌شده معتبر نبود؛ نرخ قبلی بدون تغییر حفظ شد';
 
 let storageWarning = false;
 function storageGet(key) {
@@ -37,8 +38,12 @@ function validNumber(v, min, max) {
 function validTime(v) {
   return Number.isFinite(v) && v > Date.UTC(2020, 0, 1) && v < Date.now() + 86400000 ? v : null;
 }
+function cloneData(value) {
+  return typeof structuredClone === 'function'
+    ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+}
 function loadSettings() {
-  const d = structuredClone(DEFAULTS);
+  const d = cloneData(DEFAULTS);
   try {
     const s = JSON.parse(storageGet(LS_KEY) || 'null');
     if (!s || typeof s !== 'object') return d;
@@ -47,6 +52,9 @@ function loadSettings() {
     d.abshode = n(s.abshode, 1, 1e11, d.abshode);
     for (const k of ['ojrat', 'sood', 'tax', 'fee']) d[k] = n(s[k], 0, 100, d[k]);
     for (const k of Object.keys(d.coins)) d.coins[k] = n(s.coins && s.coins[k], 1, 1e12, d.coins[k]);
+    d.mazanehAt = validTime(s.mazanehAt);
+    d.abshodeAt = validTime(s.abshodeAt);
+    d.abshodeMode = s.abshodeMode === 'derived' ? 'derived' : 'manual';
     if (typeof s.auto === 'boolean') d.auto = s.auto;
   } catch (e) { /* JSON خراب یا حافظه در دسترس نیست → مقادیر امن پیش‌فرض */ }
   return d;
@@ -99,7 +107,7 @@ const fa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
 const unfa = s => String(s)
   .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
   .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-  .replace(/[,،٬\s]/g, '').replace(/٫/g, '.');
+  .replace(/[,،٬.\s%٪]/g, '').replace(/٫/g, '.');
 // جداکننده سه‌رقمی همه فیلدهای عددی با حفظ اعشار و محل مکان‌نما؛ ورودی نامعتبر خطا می‌گیرد.
 function groupNumericInput(el) {
   const raw = el.value, caret = el.selectionStart;
@@ -123,19 +131,48 @@ function groupNumericInput(el) {
     el.setSelectionRange(pos, pos);
   }
 }
-function readNumber(id, min = 0, max = 1e15) {
+function setFieldError(el, message) {
+  const error = el.id ? $(el.id + '-error') : null;
+  const invalid = !!message;
+  el.setAttribute('aria-invalid', String(invalid));
+  if (invalid && error) el.setAttribute('aria-errormessage', error.id);
+  else el.removeAttribute('aria-errormessage');
+  if (error) {
+    error.textContent = message;
+    error.hidden = !invalid;
+    if (invalid) error.setAttribute('role', 'alert');
+    else error.removeAttribute('role');
+  }
+}
+// پیام خطا کنار خود فیلد و از طریق accessibility tree به ورودی متصل می‌شود.
+function initFieldErrors() {
+  document.querySelectorAll('.app input[inputmode="decimal"], .app input[inputmode="numeric"]').forEach(el => {
+    if (!el.id) return;
+    let error = $(el.id + '-error');
+    if (!error) {
+      error = document.createElement('small');
+      error.id = el.id + '-error'; error.className = 'field-error'; error.hidden = true;
+      el.insertAdjacentElement('afterend', error);
+    }
+    el.setAttribute('aria-describedby', error.id);
+  });
+}
+function readNumber(id, min = 0, max = 1e15, required = false) {
   const el = $(id), raw = el.value.trim();
-  if (!raw) { el.removeAttribute('aria-invalid'); return 0; }
+  if (!raw) {
+    setFieldError(el, required ? 'این درصد را وارد کنید؛ برای صفر، عدد ۰ بنویسید.' : '');
+    return required ? null : 0;
+  }
   const n = Number(unfa(raw));
   const valid = Number.isFinite(n) && n >= min && n <= max;
-  el.setAttribute('aria-invalid', String(!valid));
+  setFieldError(el, valid ? '' : `عددی بین ${fa(fmt(min))} و ${fa(fmt(max))} وارد کنید.`);
   return valid ? n : null;
 }
 function setInput(id, value) {
   const el = $(id);
   el.value = String(value);
   if (el.matches('input[inputmode="decimal"], input[inputmode="numeric"]')) groupNumericInput(el);
-  el.removeAttribute('aria-invalid');
+  setFieldError(el, '');
 }
 function showError(el, text) { el.replaceChildren(); el.textContent = text; el.hidden = false; }
 function sourceName(src) {
@@ -146,15 +183,26 @@ function timeFa(ms) {
   return validTime(ms) == null ? 'زمان نامشخص' : new Date(ms).toLocaleTimeString('fa-IR',
     { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
 }
+function stampFa(ms) {
+  if (validTime(ms) == null) return 'زمان نامشخص';
+  const day = value => new Date(value).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' });
+  return day(ms) === day(Date.now()) ? timeFa(ms) : new Date(ms).toLocaleDateString('fa-IR',
+    { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ' + timeFa(ms);
+}
 function rateCaption(rec) {
   if (!rec) return 'نرخ در دسترس نیست';
-  let stamp = 'زمان نامشخص';
-  if (validTime(rec.at) != null) {
-    const day = ms => new Date(ms).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' });
-    stamp = day(rec.at) === day(Date.now()) ? timeFa(rec.at) : new Date(rec.at).toLocaleDateString('fa-IR',
-      { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ' + timeFa(rec.at);
-  }
-  return sourceName(rec.src) + ' · ' + stamp;
+  return sourceName(rec.src) + ' · ' + stampFa(rec.at);
+}
+function manualRateCaption(label, at) {
+  return label + ' · ' + (validTime(at) == null ? 'زمان ثبت نامشخص' : 'ثبت ' + stampFa(at));
+}
+function goldRateCaption() {
+  return useLive() ? rateCaption({ src: LIVE.src, at: LIVE.at }) : manualRateCaption('مظنه دستی', S.mazanehAt);
+}
+function abshodeRateCaption() {
+  return S.abshodeMode === 'derived'
+    ? 'محاسبه از گرم ۲۴ · ' + goldRateCaption()
+    : manualRateCaption('آب‌شده دستی', S.abshodeAt);
 }
 const $ = id => document.getElementById(id);
 const tomans = n => fmt(n) + ' <small>تومان</small>';
@@ -163,15 +211,37 @@ const tomans = n => fmt(n) + ' <small>تومان</small>';
 // حالت خودکار: گرم ۱۸ از فید؛ نرخ آب‌شده از تنظیم دستی (فید آب‌شده ندارد)
 function useLive() { return S.auto && !!LIVE; }
 function rates() {
-  if (useLive()) {
-    const r = E.ratesFromGeram18(LIVE.geram18);
-    // فید آب‌شده ندارد؛ نرخ دستی کاربر در هر دو حالت خودکار و دستی اعمال می‌شود.
-    r.abshode = S.abshode;
-    return r;
-  }
-  const r = E.ratesFromMazaneh(S.mazaneh);
-  r.abshode = S.abshode;
+  const r = useLive() ? E.ratesFromGeram18(LIVE.geram18) : E.ratesFromMazaneh(S.mazaneh);
+  // انتخاب صریح کاربر؛ حذف اجباری نرخ دستی برای تعطیلات و بازارهای بدون فید انجام نمی‌شود.
+  r.abshode = S.abshodeMode === 'derived' ? r.geram24 : S.abshode;
   return r;
+}
+function abshodeWarning(r) {
+  if (S.abshodeMode !== 'manual' || !(r.geram24 > 0)) return '';
+  const deviation = (r.abshode - r.geram24) / r.geram24 * 100;
+  return Math.abs(deviation) > 10
+    ? `هشدار: نرخ آب‌شده ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بیشتر' : 'کمتر'} از گرم ۲۴ محاسباتی است؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.` : '';
+}
+// هر نرخ دستی با گرم ۲۴ مقایسه می‌شود تا صفر اضافه بی‌سروصدا وارد محاسبه نشود.
+function mazanehWarning(r) {
+  if (useLive() || !(r.abshode > 0)) return '';
+  const deviation = (r.geram18 - r.abshode * 0.75) / (r.abshode * 0.75) * 100;
+  return Math.abs(deviation) > 40
+    ? `هشدار: مظنه ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بالاتر' : 'پایین‌تر'} از مقداری است که نرخ آب‌شده نشان می‌دهد؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.` : '';
+}
+// تشخیص «صفر اضافه» برای سکه‌ها: دو قیمت از یک خانواده باید نسبت وزنشان را داشته باشند.
+function weightMismatch(rows) {
+  for (const [a, b] of rows) {
+    const pa = coinPrice(a), pb = coinPrice(b);
+    if (!(pa > 0) || !(pb > 0)) continue;
+    const expected = E.COINS[a].weight / E.COINS[b].weight;
+    if (Math.abs(pa / pb - expected) / expected > 0.4) return `${E.COINS[a].title} با وزنش نسبت به ${E.COINS[b].title} نمی‌خواند`;
+  }
+  return '';
+}
+function coinWarning() {
+  const bad = weightMismatch([['quarter', 'half'], ['half', 'emami'], ['emami', 'bahar']]);
+  return bad ? `هشدار: ${bad}؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.` : '';
 }
 function coinPrice(key) {
   return useLive() && key === 'emami' && LIVE.coinEmami ? LIVE.coinEmami : S.coins[key];
@@ -250,12 +320,14 @@ async function refreshLive() {
   renderStatus('در حال دریافت…');
   try {
     const d = await fetchLive();
-    withCoinDefault(() => { LIVE = normalizeLive(d); });
-    if (!LIVE) throw new Error('اعتبارسنجی نرخ ناموفق بود');
+    const fresh = normalizeLive(d);
+    if (!fresh) throw new Error('invalid-live-data');
+    // تا تأیید کامل نرخ تازه، هیچ تغییری در LIVE فعلی ایجاد نمی‌شود.
+    withCoinDefault(() => { LIVE = fresh; });
     const saved = storageSet(LS_LIVE, JSON.stringify(LIVE));
     liveError = saved ? '' : LIVE_ERROR_STORAGE;
   } catch (e) {
-    liveError = LIVE_ERROR_NETWORK;
+    liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID : LIVE_ERROR_NETWORK;
   } finally { liveBusy = false; }
   renderAll();
 }
@@ -273,8 +345,10 @@ function renderStatus(extra) {
     title = sourceName(LIVE.src);
   }
   else text = 'در انتظار نرخ · دستی';
-  if (liveError) {
-    text = LIVE_ERROR_NETWORK === liveError ? (LIVE ? 'خطای دریافت · نرخ قبلی' : 'خطای دریافت · نرخ دستی') : 'دریافت شد · ذخیره نشد';
+  if (liveError && S.auto && !extra) {
+    if (liveError === LIVE_ERROR_INVALID) text = LIVE ? 'نرخ نامعتبر · نرخ قبلی' : 'نرخ نامعتبر · نرخ دستی';
+    else if (liveError === LIVE_ERROR_NETWORK) text = LIVE ? 'خطای دریافت · نرخ قبلی' : 'خطای دریافت · نرخ دستی';
+    else text = 'دریافت شد · ذخیره نشد';
     b.classList.add('err'); title = liveError;
   } else b.classList.remove('err');
   b.classList.toggle('stale', !!stale && S.auto);
@@ -364,20 +438,17 @@ async function refreshUsdt() {
 
 function renderRates() {
   const r = rates();
+  // هشدارهای نرخ دستی در تب تنظیمات نمایش داده می‌شوند تا هنگام ویرایش دیده شوند.
+  for (const [id, text] of [['mazaneh-warning', mazanehWarning(r)], ['abshode-warning', abshodeWarning(r)], ['coin-warning', coinWarning()]]) {
+    $(id).textContent = text; $(id).hidden = !text;
+  }
   $('r-mazaneh').innerHTML = tomans(r.mazaneh);
   $('r-g18').innerHTML = tomans(r.geram18);
   $('r-g24').innerHTML = tomans(r.geram24);
-  $('r-mazaneh-meta').textContent = useLive() ? 'محاسبه‌شده از گرم ۱۸' : 'ورودی دستی';
+  $('r-mazaneh-meta').textContent = useLive() ? 'محاسبه‌شده از گرم ۱۸' : manualRateCaption('مظنه دستی', S.mazanehAt);
   $('r-g18-meta').textContent = useLive() ? rateCaption({ src: LIVE.src, at: LIVE.at }) : 'محاسبه‌شده از مظنه دستی';
-  $('r-g24-meta').textContent = 'محاسبه‌شده از گرم ۱۸؛ نرخ آب‌شده جدا در تنظیمات است';
-
-  const bubble18 = r.geram18 - r.abshode * 0.75;
-  const el = $('r-bubble18');
-  if (r.abshode > 0 && Math.abs(bubble18) > 1000) {
-    const pct = (bubble18 / (r.abshode * 0.75)) * 100;
-    el.textContent = 'حباب نسبت به آب‌شده ' + fmt2(pct) + '٪';
-    el.className = bubble18 > 0 ? 'bubble-pos' : 'bubble-neg';
-  } else { el.textContent = ''; }
+  $('r-g24-meta').textContent = S.abshodeMode === 'derived'
+    ? 'محاسبه‌شده از گرم ۱۸؛ مبنای آب‌شده فعلی' : 'محاسبه‌شده از گرم ۱۸؛ نرخ آب‌شده جدا در تنظیمات است';
 
   renderFx();
 
@@ -385,12 +456,11 @@ function renderRates() {
   wrap.replaceChildren();
   for (const key of Object.keys(E.COINS)) {
     const d = E.coinDeal({ price: coinPrice(key), count: 1, coinKey: key, geram24: r.geram24 });
-    const cls = d.bubbleEach > 0 ? 'bubble-pos' : 'bubble-neg';
     const autoCoin = useLive() && key === 'emami' && LIVE.coinEmami != null;
     const source = autoCoin ? rateCaption({ src: LIVE.src, at: LIVE.coinAt }) : 'قیمت دستی / ذخیره‌شده';
     wrap.insertAdjacentHTML('beforeend', `
       <div class="rate-row">
-        <span class="lbl">${d.title}<small class="${cls}">حباب: ${fmt(Math.abs(d.bubbleEach))} تومان (${fmt2(d.bubblePct)}٪)</small><small class="rate-meta">${source}</small></span>
+        <span class="lbl">${d.title}<small class="rate-meta">${source}</small></span>
         <span class="val">${tomans(coinPrice(key))}</span>
       </div>`);
   }
@@ -407,13 +477,14 @@ function renderRates() {
 /* ---------- تب خرید ---------- */
 function readBuy() {
   return { w: readNumber('b-weight', 0, 1e7), unit: $('b-unit').value, karat: +$('b-karat').value,
-    ojratPct: readNumber('b-ojrat', 0, 100), soodPct: readNumber('b-sood', 0, 100), taxPct: readNumber('b-tax', 0, 100) };
+    ojratPct: readNumber('b-ojrat', 0, 100, true), soodPct: readNumber('b-sood', 0, 100, true), taxPct: readNumber('b-tax', 0, 100, true) };
 }
 
 function renderBuy() {
   const p = readBuy();
   const r = rates();
   const res = $('buy-result');
+  $('b-rate-note').textContent = `مبنای محاسبه: هر گرم ${fa(p.karat)} عیار ${fmt(r.geram24 * p.karat / 24)} تومان بدون اجرت · ${goldRateCaption()}`;
   const invalid = Object.values(p).some(v => v === null);
   if (invalid) showError(res, 'وزن و درصدها را معتبر وارد کنید؛ درصدها بین ۰ تا ۱۰۰ باشند.');
   else if (p.w > 0) {
@@ -428,7 +499,8 @@ function renderBuy() {
       <div class="line"><span>سود فروشنده</span><span>${fmt(b.sood)}</span></div>
       <div class="line"><span>مالیات ارزش افزوده</span><span>${fmt(b.tax)}</span></div>
       <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmt(b.perGramTotal)}</span></div>
-      <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmt(b.total)} تومان</span></div>`;
+      <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmt(b.total)} تومان</span></div>
+      <div class="hint">مبنا: ${goldRateCaption()}</div>`;
   } else res.hidden = true;
 
   const budget = readNumber('b-budget', 0, 1e15);
@@ -446,20 +518,26 @@ function renderBuy() {
 
 /* ---------- تب فروش ---------- */
 function renderSell() {
+  const r = rates();
+  const warning = abshodeWarning(r);
+  $('s-rate-note').textContent = `مبنای فروش: هر گرم آب‌شده ${fmt(r.abshode)} تومان · ${abshodeRateCaption()}`;
+  $('s-rate-warning').textContent = warning; $('s-rate-warning').hidden = !warning;
   const w = readNumber('s-weight', 0, 1e7);
   const karat = +$('s-karat').value;
-  const fee = readNumber('s-fee', 0, 100);
+  const fee = readNumber('s-fee', 0, 100, true);
   const res = $('sell-result');
   if (w === null || fee === null) { showError(res, 'وزن و کارمزد را معتبر وارد کنید؛ کارمزد بین ۰ تا ۱۰۰ درصد باشد.'); }
   else if (w > 0) {
-    const r = rates();
     const s = E.sellGold({ weight: w, karat, geram24: r.geram24, abshodeRate: r.abshode, feePct: fee });
+    const pure = w * karat / 24;
     res.hidden = false;
     res.innerHTML = `
+      <div class="line dim"><span>وزن خالص (${fa(fmt2(pure))} گرم ۲۴)</span><span>${fmt(r.abshode)} هر گرم</span></div>
       <div class="line"><span>ارزش ذاتی طلا</span><span>${fmt(s.value)}</span></div>
       <div class="line neg"><span>اجرت صرافی (${fa(fmt2(fee))}٪)</span><span>${fmt(s.fee)}</span></div>
       <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmt(s.netPerGram)}</span></div>
-      <div class="line total"><span>پول دست شما</span><span>${fmt(s.net)} تومان</span></div>`;
+      <div class="line total"><span>پول دست شما</span><span>${fmt(s.net)} تومان</span></div>
+      <div class="hint">مبنا: ${abshodeRateCaption()}</div>`;
   } else res.hidden = true;
 }
 
@@ -490,21 +568,16 @@ function renderCoin() {
   const price = readNumber('c-price', 0, 1e12);
   const count = readNumber('c-count', 0, 1e6);
   const validCount = Number.isInteger(count) && count >= 1;
-  $('c-count').setAttribute('aria-invalid', String(!validCount));
+  setFieldError($('c-count'), validCount ? '' : 'تعداد باید عدد صحیح و حداقل یک باشد.');
   const res = $('coin-result');
   if (price === null || !validCount) { showError(res, 'قیمت و تعداد را معتبر وارد کنید؛ تعداد باید عدد صحیح و حداقل یک باشد.'); }
   else if (price > 0) {
     const d = E.coinDeal({ price, count, coinKey: key, geram24: rates().geram24 });
-    const bubble = Math.round(d.bubbleEach) || 0; // بدون «−۰» (صفر منفی)
-    const bubblePct = Math.round(d.bubblePct * 100) / 100 || 0;
-    const cls = bubble > 0 ? 'neg' : bubble < 0 ? 'pos' : 'dim';
     res.hidden = false;
     res.innerHTML = `
-      <div class="line"><span>ارزش ذاتی هر سکه</span><span>${fmt(d.intrinsicEach)}</span></div>
-      <div class="line ${cls}"><span>حباب هر سکه (${fmt2(bubblePct)}٪)</span><span>${fmt(bubble)}</span></div>
-      <div class="line dim"><span>ارزش ذاتی ${fa(count)} سکه</span><span>${fmt(d.intrinsic)}</span></div>
-      <div class="line total"><span>مبلغ کل خرید</span><span>${fmt(d.total)} تومان</span></div>
-      <div class="hint">حباب مثبت یعنی بازار بیشتر از طلای داخل سکه قیمت می‌دهد — برای خرید موقعیت‌دار به این عدد دقت کنید.</div>`;
+      <div class="line dim"><span>ارزش طلای هر سکه</span><span>${fmt(d.intrinsicEach)}</span></div>
+      <div class="line dim"><span>ارزش طلای ${fa(count)} سکه</span><span>${fmt(d.intrinsic)}</span></div>
+      <div class="line total"><span>مبلغ کل خرید</span><span>${fmt(d.total)} تومان</span></div>`;
   } else res.hidden = true;
 }
 
@@ -521,11 +594,13 @@ function connectLabels() {
 function initSettings() {
   for (const k of ['mazaneh', 'abshode', 'ojrat', 'sood', 'tax', 'fee']) setInput('set-' + k, S[k]);
   initMode();
+  initAbshodeMode();
   $('set-coins').innerHTML = Object.keys(E.COINS).map(k => `
     <div class="field"><label for="set-coin-${k}">${E.COINS[k].title}</label>
       <input type="text" id="set-coin-${k}" inputmode="decimal"></div>`).join('');
   for (const k of Object.keys(E.COINS)) setInput('set-coin-' + k, S.coins[k]);
   applyCalculationDefaults();
+  initFieldErrors();
   connectLabels();
 }
 function initMode() {
@@ -534,14 +609,22 @@ function initMode() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
 }
+function initAbshodeMode() {
+  document.querySelectorAll('#set-abshode-mode .opt').forEach(b => {
+    const on = b.dataset.v === S.abshodeMode;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
+  $('set-abshode').disabled = S.abshodeMode === 'derived';
+  $('set-abshode').title = S.abshodeMode === 'derived' ? 'برای ویرایش، حالت دستی را انتخاب کنید' : 'نرخ دستی آب‌شده';
+}
 function collectSettings() {
-  const next = structuredClone(S);
+  const next = cloneData(S);
   const read = (id, min, max, current) => {
     const el = $(id), raw = el.value.trim();
-    if (!raw) { el.removeAttribute('aria-invalid'); return current; }
+    if (!raw) { setFieldError(el, ''); return current; }
     const n = Number(unfa(raw));
     const valid = Number.isFinite(n) && n >= min && n <= max;
-    el.setAttribute('aria-invalid', String(!valid));
+    setFieldError(el, valid ? '' : 'عدد خارج از بازه مجاز است.');
     return valid ? n : null;
   };
   next.mazaneh = read('set-mazaneh', 1, 1e12, S.mazaneh);
@@ -550,6 +633,8 @@ function collectSettings() {
   for (const k of Object.keys(E.COINS)) next.coins[k] = read('set-coin-' + k, 1, 1e12, S.coins[k]);
   const values = [next.mazaneh, next.abshode, next.ojrat, next.sood, next.tax, next.fee, ...Object.values(next.coins)];
   if (values.some(v => v === null)) return false;
+  next.mazanehAt = next.mazaneh === S.mazaneh ? S.mazanehAt : Date.now();
+  next.abshodeAt = next.abshode === S.abshode ? S.abshodeAt : Date.now();
   S = next;
   return true;
 }
@@ -574,9 +659,17 @@ $('set-mode').addEventListener('click', e => {
   initMode();
   refreshLive();
 });
+$('set-abshode-mode').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  S.abshodeMode = b.dataset.v === 'derived' ? 'derived' : 'manual';
+  saveSettings(S);
+  initAbshodeMode();
+  renderAll();
+});
+$('set-abshode').addEventListener('input', renderSell);
 $('refreshBtn').addEventListener('click', () => { lastLiveAttempt = 0; refreshLive(); });
 $('resetBtn').addEventListener('click', () => {
-  S = structuredClone(DEFAULTS);
+  S = cloneData(DEFAULTS);
   LIVE = null; liveError = '';
   storageRemove(LS_LIVE);
   saveSettings(S);
