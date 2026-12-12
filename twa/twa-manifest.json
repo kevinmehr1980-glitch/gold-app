@@ -23,7 +23,7 @@
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://kevinmehr1980-glitch.github.io/gold-app/manifest.json",
-  "enableSiteSettingsShortcut": false,
+  "enableSiteSettingsShortcut": true,
   "features": {},
   "isChromeOSOnly": false,
   "isMetaQuestOnly": false
