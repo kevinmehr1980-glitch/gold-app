@@ -30,6 +30,13 @@ jobs:
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
 
+      - name: Raise Bubblewrap command output buffer
+        # Gradle output can exceed Node's 1 MB execFile buffer and abort the build.
+        run: |
+          f=$(find "$(npm root -g)/@bubblewrap" -path "*dist/lib/util.js" | head -1)
+          sed -i 's/shell: true });/shell: true, maxBuffer: 1024 * 1024 * 512 });/' "$f"
+          grep -q "maxBuffer: 1024" "$f"
+
       - name: Prepare signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
