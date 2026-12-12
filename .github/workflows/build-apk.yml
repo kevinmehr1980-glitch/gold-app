@@ -63,6 +63,13 @@ jobs:
         working-directory: twa
         run: bubblewrap update --skipVersionUpgrade
 
+      - name: Disable minification (breaks TWA component names)
+        working-directory: twa
+        run: |
+          find . -name build.gradle -path '*app*' -not -path '*/build/*' -exec sed -i -E 's/minifyEnabled +true/minifyEnabled false/; s/shrinkResources +true/shrinkResources false/' {} +
+          if grep -R -E 'minifyEnabled +true|shrinkResources +true' --include=build.gradle . ; then echo 'minify still enabled'; exit 1; fi
+          grep -R -n -E 'minifyEnabled|shrinkResources' --include=build.gradle . || true
+
       - name: Build APK and AAB
         working-directory: twa
         run: bubblewrap build --skipPwaValidation
