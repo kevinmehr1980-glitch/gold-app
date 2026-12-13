@@ -6,6 +6,9 @@ import { setInput, setFieldError } from './input.js';
 import { storageGet, storageSet } from './storage.js';
 import { useLive } from './rates.js';
 import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
+import { isAndroidApp, androidAppUrl } from './native.js';
+
+const ANDROID_APP = isAndroidApp();
 
 const ITEMS = [
   { key: 'gold', title: 'گرم ۱۸ عیار', price: () => useLive() ? state.LIVE.geram18 : null },
@@ -35,9 +38,9 @@ function saveAlerts() {
   return storageSet(LS_ALERTS, JSON.stringify(state.alerts));
 }
 
-// اعلان سیستمی از طریق Service Worker (روی اندروید)؛ بدون اجازه یا پشتیبانی، بی‌صدا رد می‌شود
+// در APK اعلان native جداگانه ساخته می‌شود؛ اعلان Chrome/TWA مسیر پشت‌سر هم آن را تکرار نکند.
 async function notify(title, body, tag) {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (ANDROID_APP || !('Notification' in window) || Notification.permission !== 'granted') return;
   const icon = new URL('icons/icon-192.png', location.href).href;
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -88,14 +91,29 @@ function setStatus(text, ok) {
   $('alert-status').classList.toggle('warning', !ok);
 }
 
+// فقط از رویداد کلیک صدا زده می‌شود تا Chrome اجازه بازکردن Activity را بدهد.
+export function syncBackgroundAlerts() {
+  if (!ANDROID_APP || !state.alerts) return false;
+  const payload = {
+    version: 1,
+    enabled: state.S.auto ? 1 : 0,
+    gold: state.alerts.gold,
+    coin: state.alerts.coin,
+    fired: state.alerts.fired,
+  };
+  location.href = androidAppUrl('alerts', 'data', JSON.stringify(payload), location.href);
+  return true;
+}
+
 export function initAlerts() {
   state.alerts = loadAlerts();
+  $('alert-mode').textContent = ANDROID_APP ? 'حتی با برنامه بسته' : 'وقتی برنامه باز است';
   for (const item of ITEMS) for (const dir of DIRS) {
     setInput(`al-${item.key}-${dir}`, state.alerts[item.key][dir] ?? '');
   }
   $('alertBtn').addEventListener('click', () => {
-    // درخواست اجازه باید مستقیم در پاسخ به کلیک کاربر باشد
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    // در APK مجوز native درخواست می‌شود؛ در مرورگر درخواست باید مستقیم با کلیک باشد.
+    if (!ANDROID_APP && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     const next = emptyAlerts();
     let valid = true;
     for (const item of ITEMS) for (const dir of DIRS) {
@@ -115,11 +133,16 @@ export function initAlerts() {
     }
     state.alerts = next;
     const ok = saveAlerts();
-    checkAlerts();
-    const denied = 'Notification' in window && Notification.permission === 'denied';
+    if (!ANDROID_APP) checkAlerts();
+    const hasAny = ITEMS.some(item => DIRS.some(dir => next[item.key][dir] != null));
+    const background = ok && syncBackgroundAlerts();
+    const denied = !ANDROID_APP && 'Notification' in window && Notification.permission === 'denied';
     $('alertBtn').innerHTML = !ok ? `${ICON_WARN}<span>ذخیره ممکن نبود</span>` : `${ICON_OK}<span>ذخیره شد</span>`;
-    setStatus(denied ? 'اجازه اعلان در تنظیمات گوشی بسته است؛ هشدارها فقط داخل برنامه دیده می‌شوند.' :
-      useLive() ? 'هشدارها ذخیره شد. وقتی برنامه باز باشد بررسی می‌شوند.' : 'نرخ زنده فعال نیست؛ هشدارها پس از دریافت نرخ بررسی می‌شوند.', ok && !denied);
+    const message = background
+      ? (hasAny ? 'هشدارها ذخیره شد؛ بررسی پس‌زمینه حدود هر ۱۵ دقیقه و بسته به وضعیت باتری انجام می‌شود.' : 'همه هشدارهای پس‌زمینه خاموش شدند.')
+      : denied ? 'اجازه اعلان در تنظیمات گوشی بسته است؛ هشدارها فقط داخل برنامه دیده می‌شوند.'
+      : useLive() ? 'هشدارها ذخیره شد. وقتی برنامه باز باشد بررسی می‌شوند.' : 'نرخ زنده فعال نیست؛ هشدارها پس از دریافت نرخ بررسی می‌شوند.';
+    setStatus(message, ok && !denied);
     setTimeout(() => { $('alertBtn').innerHTML = `${ICON_SAVE}<span>ذخیره هشدارها</span>`; }, 2500);
   });
 }
