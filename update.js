@@ -3,11 +3,24 @@ import { APP_VERSION, APP_BUILD, RELEASE_API, UPDATE_EVERY_MS } from './config.j
 import { $ } from './util.js';
 import { fa } from './format.js';
 
-// نوار اعلان: برای APK لینک دریافت، برای نسخه وب دکمه بارگذاری مجدد
+const IS_ANDROID_APP = new URLSearchParams(location.search).get('app') === 'android'
+  || document.referrer.startsWith('android-app://com.kevinmehr.goldyab');
+
+// در پوسته اندروید، Activity دانلود و نصب را باز می‌کند؛ بیرون آن دانلود مستقیم باقی می‌ماند.
+export function androidUpdateUrl(apkUrl) {
+  return `intent://update?url=${encodeURIComponent(apkUrl)}#Intent;scheme=goldyab;package=com.kevinmehr.goldyab;S.browser_fallback_url=${encodeURIComponent(apkUrl)};end`;
+}
+
+// نوار اعلان: برای APK به‌روزرسانی درون‌برنامه‌ای، برای نسخه وب دکمه بارگذاری مجدد
 function showBanner(text, kind, url = '') {
+  const nativeApk = kind === 'apk' && IS_ANDROID_APP;
+  const link = $('banner-link');
   $('banner-text').textContent = text;
-  $('banner-link').hidden = kind !== 'apk';
-  $('banner-link').href = url;
+  link.hidden = kind !== 'apk';
+  link.href = nativeApk ? androidUpdateUrl(url) : url;
+  link.textContent = nativeApk ? 'به‌روزرسانی' : 'دریافت';
+  if (nativeApk) link.removeAttribute('target');
+  else link.target = '_blank';
   $('banner-reload').hidden = kind !== 'web';
   $('banner').hidden = false;
 }
@@ -24,7 +37,9 @@ export async function checkUpdate() {
     const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
     if (latest > APP_BUILD && asset) {
       showBanner(`نسخه اندروید ${fa(latest)} منتشر شده است.`, 'apk', asset.browser_download_url);
-      status.textContent = `نسخه ${fa(latest)} آماده دریافت است.`;
+      status.textContent = IS_ANDROID_APP
+        ? `نسخه ${fa(latest)} آماده به‌روزرسانی درون‌برنامه‌ای است.`
+        : `نسخه ${fa(latest)} آماده دریافت است.`;
     } else {
       status.textContent = 'نسخه شما به‌روز است.';
     }

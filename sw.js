@@ -1,5 +1,5 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v26';
+const CACHE = 'goldyab-v27';
 const MODULES = ['./app.js?v=20', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js'];
 const ASSETS = ['./', './index.html', './styles.css?v=17', './engine.js?v=7', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
