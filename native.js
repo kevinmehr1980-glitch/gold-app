@@ -2,8 +2,19 @@
 export const APP_PACKAGE = 'com.kevinmehr.goldyab';
 
 export function isAndroidApp() {
-  return new URLSearchParams(location.search).get('app') === 'android'
+  const nativeLaunch = new URLSearchParams(location.search).get('app') === 'android'
     || document.referrer.startsWith(`android-app://${APP_PACKAGE}`);
+  try {
+    if (nativeLaunch) sessionStorage.setItem('goldyab.native', '1');
+    return nativeLaunch || sessionStorage.getItem('goldyab.native') === '1';
+  } catch (e) {
+    return nativeLaunch;
+  }
+}
+
+// برای لینک APK روی همه دستگاه‌های اندروید؛ نبودن برنامه با browser_fallback_url پوشش داده می‌شود.
+export function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent || '');
 }
 
 export function androidAppUrl(host, parameter, value, fallbackUrl) {
