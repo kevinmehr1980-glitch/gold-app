@@ -32,6 +32,14 @@ const factor = 1 + 0.07 + 1.07 * 0.07 + (0.07 + 1.07 * 0.07) * 0.09;
 const inv = E.gramsForBudget({ budget: 10 * r.geram18 * factor, karat: 18, geram24: r.geram24, ojratPct: 7, soodPct: 7, taxPct: 9 });
 eq('معکوس: ۱۰ گرم با اضافات', inv.grams, 10, 0.01);
 
+// نمونه واقعی تصویر: بودجه ۵۰۰ میلیون، گرم ۱۸ برابر ۲۵٬۷۷۵٬۰۰۰ و اجرت/سود ۷٪ و مالیات ۹٪
+const sr = E.ratesFromGeram18(25775000);
+const sg = E.gramsForBudget({ budget: 500000000, karat: 18, geram24: sr.geram24, ojratPct: 7, soodPct: 7, taxPct: 9 });
+eq('بودجه: هر گرم تمام‌شده', sg.perGramTotal, 29845929, 1);
+eq('بودجه: وزن دقیق', sg.grams, 16.752703, 0.000001);
+const sb = E.buyGold({ weight: sg.grams, karat: 18, geram24: sr.geram24, ojratPct: 7, soodPct: 7, taxPct: 9 });
+eq('بودجه: بازگشت وزن به همان مبلغ', sb.total, 500000000, 1);
+
 // فروش ۱۰ گرم طلای ۱۸ آب‌شده با اجرت صرافی ۱٪
 const s = E.sellGold({ weight: 10, karat: 18, geram24: r.geram24, feePct: 1 });
 eq('ارزش آب‌شده ۱۰ گرم ۱۸', s.value, 10 * (18 / 24) * r.geram24, 1);
