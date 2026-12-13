@@ -127,6 +127,31 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .rate-note { color: var(--muted); background: var(--card2); border-inline-start: 3px solid var(--gold-dim);
   border-radius: 8px; margin: 6px 0 10px; padding: 7px 9px; font-size: .78rem; line-height: 1.8; }
 .pos { color: var(--green); } .neg { color: var(--red); }
+
+/* کارت قهرمان: گرم ۱۸ عیار */
+.hero { background: linear-gradient(135deg, var(--card2), var(--card)); border: 1px solid var(--gold-dim);
+  border-radius: 16px; padding: 16px; margin-bottom: 12px; text-align: center; }
+.hero-label { font-size: .8rem; color: var(--muted); }
+.hero-price { font-size: 1.9rem; font-weight: 800; color: var(--gold); direction: ltr; margin: 4px 0; }
+.hero-price small { font-size: .8rem; font-weight: 400; color: var(--muted); }
+.hero-change { font-size: .85rem; font-weight: 700; min-height: 1.2em; direction: ltr; }
+.hero-change.pos, .hero-change.neg { font-weight: 700; }
+.hero-meta { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+
+/* انیمیشن تغییر قیمت */
+@keyframes flash-up { from { background-color: rgba(76,195,138,.35); } to { background-color: transparent; } }
+@keyframes flash-down { from { background-color: rgba(240,132,110,.35); } to { background-color: transparent; } }
+.flash-up { animation: flash-up 1.2s ease-out; border-radius: 6px; }
+.flash-down { animation: flash-down 1.2s ease-out; border-radius: 6px; }
+
+/* وضعیت بارگذاری اولیه */
+.loading .hero-price, .loading .rate-row .val { color: transparent; min-width: 6ch;
+  background: linear-gradient(90deg, var(--card2) 25%, var(--border) 50%, var(--card2) 75%) 0 0 / 200% 100%;
+  border-radius: 6px; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .flash-up, .flash-down, .loading .hero-price, .loading .rate-row .val { animation: none; }
+}
 .tab-page { display: none; }
 .tab-page.active { display: block; }
 .chip { display: inline-block; background: var(--card2); border: 1px solid var(--border);

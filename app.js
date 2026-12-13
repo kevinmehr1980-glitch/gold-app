@@ -13,6 +13,7 @@ const DEFAULTS = {
 };
 const LS_KEY = 'goldyab.settings.v1';
 const LS_LIVE = 'goldyab.live.v1';
+const LS_PREV = 'goldyab.prev18.v1'; // گرم ۱۸ در دریافت قبلی، برای درصد تغییر
 const POP_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
 const PRICETO_URL = 'https://api.priceto.day/v1/latest/irr/';
 const LIVE_EVERY_MS = 15 * 60 * 1000;
@@ -313,7 +314,7 @@ function withCoinDefault(change) {
   if (Number(unfa($('c-price').value)) === before) setInput('c-price', defaultCoinPrice(coinKey));
 }
 async function refreshLive() {
-  if (!S.auto) { renderAll(); return; }
+  if (!S.auto) { document.body.classList.remove('loading'); renderAll(); return; }
   if (liveBusy) return;
   liveBusy = true;
   lastLiveAttempt = Date.now();
@@ -323,12 +324,14 @@ async function refreshLive() {
     const fresh = normalizeLive(d);
     if (!fresh) throw new Error('invalid-live-data');
     // تا تأیید کامل نرخ تازه، هیچ تغییری در LIVE فعلی ایجاد نمی‌شود.
+    const prevG18 = LIVE ? LIVE.geram18 : null; // نرخ دریافت قبلی؛ حتی اگر تغییری نکرده باشد
     withCoinDefault(() => { LIVE = fresh; });
+    if (prevG18 != null) storageSet(LS_PREV, JSON.stringify({ geram18: prevG18 }));
     const saved = storageSet(LS_LIVE, JSON.stringify(LIVE));
     liveError = saved ? '' : LIVE_ERROR_STORAGE;
   } catch (e) {
     liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID : LIVE_ERROR_NETWORK;
-  } finally { liveBusy = false; }
+  } finally { liveBusy = false; document.body.classList.remove('loading'); }
   renderAll();
 }
 // نشان کوتاه زمان طلا؛ منبع و زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
@@ -436,6 +439,34 @@ async function refreshUsdt() {
   } finally { usdtBusy = false; }
 }
 
+// تغییر عدد با رنگ سبز یا قرمز کوتاه؛ فقط وقتی مقدار واقعاً عوض شده باشد.
+function setPrice(id, value) {
+  const el = $(id);
+  const prev = el.dataset.value ? Number(el.dataset.value) : null;
+  el.innerHTML = tomans(value);
+  el.dataset.value = String(value);
+  if (prev == null || prev === value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.classList.remove('flash-up', 'flash-down');
+  void el.offsetWidth; // ریست انیمیشن
+  el.classList.add(value > prev ? 'flash-up' : 'flash-down');
+}
+// کارت قهرمان: گرم ۱۸ و تغییر نسبت به نرخ قبلی
+function renderHero(r) {
+  setPrice('hero-price', r.geram18);
+  $('hero-label').textContent = useLive() ? 'گرم ۱۸ عیار' : 'گرم ۱۸ عیار (دستی)';
+  $('hero-meta').textContent = useLive() ? rateCaption({ src: LIVE.src, at: LIVE.at }) : 'محاسبه‌شده از مظنه دستی';
+  let prev = null;
+  try { prev = JSON.parse(storageGet(LS_PREV) || 'null'); } catch (e) { prev = null; }
+  const ok = useLive() && prev && validNumber(prev.geram18, 1e6, 1e9);
+  const delta = ok ? r.geram18 - prev.geram18 : 0;
+  const chg = $('hero-change');
+  if (!ok) { chg.textContent = ''; chg.className = 'hero-change'; return; }
+  if (delta === 0) { chg.textContent = 'بدون تغییر نسبت به نرخ قبلی'; chg.className = 'hero-change'; return; }
+  const pct = Math.abs(delta) / prev.geram18 * 100;
+  chg.textContent = (delta > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(delta)) + ' تومان (' + fmt2(pct) + '٪)';
+  chg.className = 'hero-change ' + (delta > 0 ? 'pos' : 'neg');
+}
+
 function renderRates() {
   const r = rates();
   // هشدارهای نرخ دستی در تب تنظیمات نمایش داده می‌شوند تا هنگام ویرایش دیده شوند.
@@ -443,10 +474,9 @@ function renderRates() {
     $(id).textContent = text; $(id).hidden = !text;
   }
   $('r-mazaneh').innerHTML = tomans(r.mazaneh);
-  $('r-g18').innerHTML = tomans(r.geram18);
+  renderHero(r);
   $('r-g24').innerHTML = tomans(r.geram24);
   $('r-mazaneh-meta').textContent = useLive() ? 'محاسبه‌شده از گرم ۱۸' : manualRateCaption('مظنه دستی', S.mazanehAt);
-  $('r-g18-meta').textContent = useLive() ? rateCaption({ src: LIVE.src, at: LIVE.at }) : 'محاسبه‌شده از مظنه دستی';
   $('r-g24-meta').textContent = S.abshodeMode === 'derived'
     ? 'محاسبه‌شده از گرم ۱۸؛ مبنای آب‌شده فعلی' : 'محاسبه‌شده از گرم ۱۸؛ نرخ آب‌شده جدا در تنظیمات است';
 

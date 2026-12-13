@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>طلا‌یاب — محاسبه نرخ طلا و سکه</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
-<body>
+<body class="loading">
 <div class="app">
   <header>
     <div class="brand">
@@ -23,10 +23,15 @@
 
   <!-- ============ تب نرخ‌ها ============ -->
   <section class="tab-page active" id="page-rates">
+    <div class="hero" id="hero">
+      <div class="hero-label" id="hero-label">گرم ۱۸ عیار</div>
+      <div class="hero-price" id="hero-price"></div>
+      <div class="hero-change" id="hero-change" aria-live="polite"></div>
+      <div class="hero-meta" id="hero-meta"></div>
+    </div>
     <div class="card">
       <h2>طلا <small>خودکار یا از مظنه دستی</small></h2>
       <div class="rate-row"><span class="lbl">مظنه (هر مثقال)<small class="rate-meta" id="r-mazaneh-meta"></small></span><span class="val" id="r-mazaneh"></span></div>
-      <div class="rate-row"><span class="lbl">گرم ۱۸ عیار<small class="rate-meta" id="r-g18-meta"></small></span><span class="val" id="r-g18"></span></div>
       <div class="rate-row"><span class="lbl">گرم ۲۴ عیار<small class="rate-meta" id="r-g24-meta"></small></span><span class="val" id="r-g24"></span></div>
     </div>
     <div class="card" id="fxCard" hidden>
@@ -193,6 +198,6 @@
 </nav>
 
 <script src="engine.js?v=7"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
