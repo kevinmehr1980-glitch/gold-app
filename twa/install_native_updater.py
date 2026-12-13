@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""افزودن به‌روزرسان native به پروژه‌ای که Bubblewrap تازه تولید کرده است."""
+"""افزودن به‌روزرسان و هشدارهای پس‌زمینه به پروژه تازه Bubblewrap."""
 from pathlib import Path
 import shutil
 
@@ -14,16 +14,22 @@ if not MANIFEST.is_file():
 
 JAVA_DIR.mkdir(parents=True, exist_ok=True)
 XML_DIR.mkdir(parents=True, exist_ok=True)
-shutil.copy2(ROOT / "native/UpdateActivity.java", JAVA_DIR / "UpdateActivity.java")
+for source in (ROOT / "native").glob("*.java"):
+    shutil.copy2(source, JAVA_DIR / source.name)
 shutil.copy2(ROOT / "native/file_paths.xml", XML_DIR / "file_paths.xml")
 
 text = MANIFEST.read_text(encoding="utf-8")
-permission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
-if "android.permission.REQUEST_INSTALL_PACKAGES" not in text:
-    marker = "<application"
-    if marker not in text:
-        raise SystemExit("Application element not found")
-    text = text.replace(marker, permission + marker, 1)
+permissions = (
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+)
+marker = "<application"
+if marker not in text:
+    raise SystemExit("Application element not found")
+for name in permissions:
+    if name not in text:
+        text = text.replace(marker, f'    <uses-permission android:name="{name}" />\n' + marker, 1)
 
 components = """
     <activity
@@ -49,6 +55,23 @@ components = """
             android:name="android.support.FILE_PROVIDER_PATHS"
             android:resource="@xml/file_paths" />
     </provider>
+    <activity
+        android:name=".AlertSyncActivity"
+        android:excludeFromRecents="true"
+        android:exported="true"
+        android:launchMode="singleTop"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="goldyab" android:host="alerts" />
+        </intent-filter>
+    </activity>
+    <service
+        android:name=".PriceAlertJobService"
+        android:exported="false"
+        android:permission="android.permission.BIND_JOB_SERVICE" />
 """
 if "com.kevinmehr.goldyab.fileprovider" not in text:
     if "</application>" not in text:
@@ -56,4 +79,14 @@ if "com.kevinmehr.goldyab.fileprovider" not in text:
     text = text.replace("</application>", components + "  </application>", 1)
 
 MANIFEST.write_text(text, encoding="utf-8")
-print("Native in-app updater installed.")
+
+launcher_path = JAVA_DIR / "LauncherActivity.java"
+launcher = launcher_path.read_text(encoding="utf-8")
+if "AlertSyncActivity.schedule(this)" not in launcher:
+    marker = "super.onCreate(savedInstanceState);"
+    if marker not in launcher:
+        raise SystemExit("LauncherActivity.onCreate not found")
+    launcher = launcher.replace(marker, marker + "\n        AlertSyncActivity.schedule(this);", 1)
+    launcher_path.write_text(launcher, encoding="utf-8")
+
+print("Native in-app updater and background price alerts installed.")

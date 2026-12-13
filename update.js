@@ -2,13 +2,20 @@
 import { APP_VERSION, APP_BUILD, RELEASE_API, UPDATE_EVERY_MS } from './config.js';
 import { $ } from './util.js';
 import { fa } from './format.js';
+import { isAndroidApp, androidAppUrl } from './native.js';
 
-const IS_ANDROID_APP = new URLSearchParams(location.search).get('app') === 'android'
-  || document.referrer.startsWith('android-app://com.kevinmehr.goldyab');
+const IS_ANDROID_APP = isAndroidApp();
+const launchParams = new URLSearchParams(location.search);
+// نسخه ۸ پارامتر ساخت ندارد؛ از ۹ به بعد APK مقدار واقعی خودش را در startUrl می‌دهد.
+const requestedBuild = Number(launchParams.get('native_build'));
+const INSTALLED_BUILD = IS_ANDROID_APP ? (Number.isInteger(requestedBuild) && requestedBuild > 0 ? requestedBuild : 8) : APP_BUILD;
+const requestedVersion = launchParams.get('native_version') || '';
+const INSTALLED_VERSION = IS_ANDROID_APP
+  ? (/^\d+\.\d+\.\d+$/.test(requestedVersion) ? requestedVersion : '1.0.8') : APP_VERSION;
 
 // در پوسته اندروید، Activity دانلود و نصب را باز می‌کند؛ بیرون آن دانلود مستقیم باقی می‌ماند.
 export function androidUpdateUrl(apkUrl) {
-  return `intent://update?url=${encodeURIComponent(apkUrl)}#Intent;scheme=goldyab;package=com.kevinmehr.goldyab;S.browser_fallback_url=${encodeURIComponent(apkUrl)};end`;
+  return androidAppUrl('update', 'url', apkUrl, apkUrl);
 }
 
 // نوار اعلان: برای APK به‌روزرسانی درون‌برنامه‌ای، برای نسخه وب دکمه بارگذاری مجدد
@@ -35,7 +42,7 @@ export async function checkUpdate() {
     const m = /^apk-v(\d+)$/.exec(rel.tag_name || '');
     const latest = m ? Number(m[1]) : 0;
     const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
-    if (latest > APP_BUILD && asset) {
+    if (latest > INSTALLED_BUILD && asset) {
       showBanner(`نسخه اندروید ${fa(latest)} منتشر شده است.`, 'apk', asset.browser_download_url);
       status.textContent = IS_ANDROID_APP
         ? `نسخه ${fa(latest)} آماده به‌روزرسانی درون‌برنامه‌ای است.`
@@ -58,7 +65,7 @@ function watchWebUpdate() {
 }
 
 export function initUpdate() {
-  $('app-version').textContent = fa(APP_VERSION);
+  $('app-version').textContent = fa(INSTALLED_VERSION);
   watchWebUpdate();
   $('update-check').addEventListener('click', checkUpdate);
   $('banner-close').addEventListener('click', () => { $('banner').hidden = true; });

@@ -9,6 +9,7 @@ import { refreshLive } from './live.js';
 import { renderAll, renderSell } from './render.js';
 import { initCoinType } from './coin.js';
 import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
+import { syncBackgroundAlerts } from './alerts.js';
 
 const E = window.GoldEngine;
 
@@ -89,6 +90,7 @@ export function initSettingsEvents() {
     state.S.auto = b.dataset.v === 'auto';
     saveSettings(state.S);
     initMode();
+    syncBackgroundAlerts();
     refreshLive();
   });
   $('set-abshode-mode').addEventListener('click', e => {
@@ -110,6 +112,7 @@ export function initSettingsEvents() {
     initSettings();
     initCoinType();
     renderAll();
+    syncBackgroundAlerts();
     refreshLive();
   });
 }

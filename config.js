@@ -7,8 +7,8 @@ export const POP_URL = 'https://raw.githubusercontent.com/iran-market/iran-marke
 export const PRICETO_URL = 'https://api.priceto.day/v1/latest/irr/';
 export const NOBITEX_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls';
 // APP_BUILD باید با appVersionCode در twa/twa-manifest.json یکی باشد و با هر APK بالاتر برود
-export const APP_VERSION = '1.0.8';
-export const APP_BUILD = 8;
+export const APP_VERSION = '1.0.9';
+export const APP_BUILD = 9;
 export const RELEASE_API = 'https://api.github.com/repos/kevinmehr1980-glitch/gold-app/releases/latest';
 export const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const LIVE_EVERY_MS = 15 * 60 * 1000;

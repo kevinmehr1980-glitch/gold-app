@@ -70,7 +70,7 @@ jobs:
           if grep -R -E 'minifyEnabled +true|shrinkResources +true' --include=build.gradle . ; then echo 'minify still enabled'; exit 1; fi
           grep -R -n -E 'minifyEnabled|shrinkResources' --include=build.gradle . || true
 
-      - name: Install native in-app updater
+      - name: Install native updater and background price alerts
         working-directory: twa
         run: python3 install_native_updater.py
 
