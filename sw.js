@@ -1,5 +1,5 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v25';
+const CACHE = 'goldyab-v26';
 const MODULES = ['./app.js?v=20', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js'];
 const ASSETS = ['./', './index.html', './styles.css?v=17', './engine.js?v=7', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
@@ -50,6 +50,14 @@ self.addEventListener('fetch', e => {
         const shell = await caches.match('./index.html');
         return shell || Response.error();
       }
+    })());
+    return;
+  }
+  // نسخه و شماره ساخت باید همیشه تازه باشند؛ در غیر این صورت نسخه قدیمی و اعلان به‌روزرسانی اشتباه باقی می‌ماند.
+  if (url.pathname.endsWith('/config.js')) {
+    e.respondWith((async () => {
+      try { return await fetchAndCache(e.request, e, 4000); }
+      catch (err) { return (await caches.match(e.request)) || Response.error(); }
     })());
     return;
   }
