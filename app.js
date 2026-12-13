@@ -7,7 +7,7 @@ import { renderBuy, renderSell, renderAll } from './render.js';
 import { initCoinType, initCoinEvents } from './coin.js';
 import { startLive } from './live.js';
 import { initSettings, initSettingsEvents } from './settings.js';
-import { initTabs, initTheme } from './ui.js';
+import { initTabs, initTheme, initIntro } from './ui.js';
 import { initAlerts } from './alerts.js';
 import { initShare } from './share.js';
 import { initUpdate } from './update.js';
@@ -35,6 +35,7 @@ $('set-mode').setAttribute('aria-label', 'منبع نرخ');
 for (const id of ['buy-result', 'budget-result', 'sell-result', 'coin-result', 'badge', 'saveBtn']) {
   $(id).setAttribute('aria-live', 'polite'); $(id).setAttribute('aria-atomic', 'true');
 }
+initIntro();
 initTabs();
 initTheme();
 initCoinType();
