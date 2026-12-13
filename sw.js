@@ -1,11 +1,11 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v18';
-const ASSETS = ['./', './index.html', './styles.css?v=13', './engine.js?v=7', './app.js?v=17', './manifest.json',
+const CACHE = 'goldyab-v19';
+const ASSETS = ['./', './index.html', './styles.css?v=14', './engine.js?v=7', './app.js?v=18', './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './icons/icon-192.png', './icons/icon-512.png'];
 
 // فایل‌های اصلی نصب را می‌سازند؛ دارایی‌های اختیاری (فونت/آیکون) تنها به بقیه‌ی نصب لطمه نزنند.
-const REQUIRED = ['./', './index.html', './styles.css?v=13', './engine.js?v=7', './app.js?v=17', './manifest.json'];
+const REQUIRED = ['./', './index.html', './styles.css?v=14', './engine.js?v=7', './app.js?v=18', './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
