@@ -1,6 +1,7 @@
 /* تب‌ها، تم و ویژگی‌های دسترسی‌پذیری */
 import { $ } from './util.js';
 import { storageGet, storageSet } from './storage.js';
+import { ICON_MOON, ICON_SUN } from './icons.js';
 
 export function initTabs() {
   const tabNav = document.querySelector('nav.tabs');
@@ -40,7 +41,7 @@ export function initTabs() {
 
 export function applyTheme(t) {
   document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
-  $('themeBtn').textContent = t === 'light' ? '🌙' : '☀️';
+  $('themeBtn').innerHTML = t === 'light' ? ICON_MOON : ICON_SUN;
   $('themeBtn').setAttribute('aria-label', t === 'light' ? 'فعال‌کردن تم تیره' : 'فعال‌کردن تم روشن');
   $('themeBtn').title = $('themeBtn').getAttribute('aria-label');
   document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f6f3ec' : '#0f1115';

@@ -50,7 +50,7 @@ header h1 .g { color: var(--gold); }
 .badge { font-size: .75rem; color: var(--muted); background: var(--card2); border: 1px solid var(--border);
   border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
 .badge.err { color: #f0b25b; border-color: #e0a04a; }
-.badge.stale { color: var(--red); border-color: var(--red); }
+.badge.stale { color: #f0b25b; border-color: #e0a04a; }
 [data-theme="light"] .badge.err { color: #895800; border-color: #895800; }
 .theme-btn { background: none; border: 1px solid var(--border); color: var(--muted);
   border-radius: 10px; padding: 6px 10px; font-size: 1rem; cursor: pointer;
@@ -66,7 +66,9 @@ nav.tabs button {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
 }
 nav.tabs button .ic { font-size: 1.25rem; line-height: 1; }
+nav.tabs button { position: relative; }
 nav.tabs button.active { color: var(--gold); font-weight: 700; }
+nav.tabs button.active::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--gold); }
 
 /* کارت‌ها */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
@@ -129,7 +131,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .pos { color: var(--green); } .neg { color: var(--red); }
 
 /* کارت قهرمان: گرم ۱۸ عیار */
-.hero { background: linear-gradient(135deg, var(--card2), var(--card)); border: 1px solid var(--gold-dim);
+.hero { background: radial-gradient(120% 120% at 100% 0%, rgba(212,169,67,.22), transparent 55%), var(--card); border: 1px solid var(--gold-dim);
   border-radius: 16px; padding: 16px; margin-bottom: 12px; text-align: center; }
 .hero-label { font-size: .8rem; color: var(--muted); }
 .hero-price { font-size: 1.9rem; font-weight: 800; color: var(--gold); direction: ltr; margin: 4px 0; }
@@ -156,3 +158,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .tab-page.active { display: block; }
 .chip { display: inline-block; background: var(--card2); border: 1px solid var(--border);
   border-radius: 999px; padding: 3px 10px; font-size: .7rem; color: var(--muted); margin: 2px; }
+
+/* آیکون‌های خطی (SVG) */
+.i { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; display: block; }
+header h1 { display: flex; align-items: center; gap: 8px; }
+header h1 .logo { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #f5d680, #b8862a); color: #2a1d03; }
+header h1 .logo .i { width: 18px; height: 18px; stroke-width: 2; }
+.theme-btn { display: grid; place-items: center; color: var(--gold); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn .i { width: 18px; height: 18px; }
+nav.tabs button .ic { display: grid; place-items: center; width: 52px; height: 28px; border-radius: 999px; }
+nav.tabs button .ic .i { width: 20px; height: 20px; }
+nav.tabs button.active .ic { background: rgba(212,169,67,.16); padding: 0; }
