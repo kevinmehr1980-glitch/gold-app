@@ -126,6 +126,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .btn.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
 .hint { color: var(--muted); font-size: .75rem; line-height: 1.9; margin-top: 10px; }
 .warning { color: var(--red); }
+.hint .i { width: 16px; height: 16px; vertical-align: -3px; margin-inline-end: 4px; }
+.banner { display: flex; align-items: center; gap: 8px; background: var(--card2); border: 1px solid var(--gold-dim);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: .82rem; line-height: 1.7; }
+.banner[hidden] { display: none; }
+.banner > span { flex: 1; }
+.banner-action { display: inline-block; background: var(--gold-fill); color: #1a1406; border: none; border-radius: 8px;
+  padding: 7px 12px; font-family: inherit; font-size: .8rem; font-weight: 800; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.banner-action[hidden] { display: none; }
+.banner-close { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; display: grid; place-items: center; }
+.banner-close .i { width: 18px; height: 18px; }
 .rate-note { color: var(--muted); background: var(--card2); border-inline-start: 3px solid var(--gold-dim);
   border-radius: 8px; margin: 6px 0 10px; padding: 7px 9px; font-size: .78rem; line-height: 1.8; }
 .pos { color: var(--green); } .neg { color: var(--red); }

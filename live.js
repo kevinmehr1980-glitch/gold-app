@@ -7,6 +7,7 @@ import { storageSet, normalizeLive } from './storage.js';
 import { defaultCoinPrice } from './rates.js';
 import { fetchLive, nobitexUsdt } from './net.js';
 import { renderAll, renderFx, renderStatus } from './render.js';
+import { checkAlerts } from './alerts.js';
 
 // اگر مقدار پیش‌فرض سکه در فیلد مانده، با تغییر نرخ هم به‌روز شود (ورودی کاربر دست نمی‌خورد)
 export function withCoinDefault(change) {
@@ -31,6 +32,7 @@ export async function refreshLive() {
     if (prevG18 != null) storageSet(LS_PREV, JSON.stringify({ geram18: prevG18 }));
     const saved = storageSet(LS_LIVE, JSON.stringify(state.LIVE));
     state.liveError = saved ? '' : LIVE_ERROR_STORAGE;
+    checkAlerts();
   } catch (e) {
     state.liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID : LIVE_ERROR_NETWORK;
   } finally { state.liveBusy = false; document.body.classList.remove('loading'); }
