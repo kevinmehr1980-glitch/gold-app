@@ -8,6 +8,7 @@ import { defaultCoinPrice } from './rates.js';
 import { refreshLive } from './live.js';
 import { renderAll, renderSell } from './render.js';
 import { initCoinType } from './coin.js';
+import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
 
 const E = window.GoldEngine;
 
@@ -80,8 +81,8 @@ export function initSettingsEvents() {
       renderAll();
       connectLabels();
     }
-    $('saveBtn').textContent = !valid ? '⚠️ اعداد را بررسی کنید' : saved ? '✅ ذخیره شد' : '⚠️ ذخیره ممکن نبود';
-    setTimeout(() => { $('saveBtn').textContent = '💾 ذخیره تنظیمات'; }, 2500);
+    $('saveBtn').innerHTML = !valid ? `${ICON_WARN}<span>اعداد را بررسی کنید</span>` : saved ? `${ICON_OK}<span>ذخیره شد</span>` : `${ICON_WARN}<span>ذخیره ممکن نبود</span>`;
+    setTimeout(() => { $('saveBtn').innerHTML = `${ICON_SAVE}<span>ذخیره تنظیمات</span>`; }, 2500);
   });
   $('set-mode').addEventListener('click', e => {
     const b = e.target.closest('.opt'); if (!b) return;
