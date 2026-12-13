@@ -9,7 +9,6 @@ export const NOBITEX_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=us
 // APP_BUILD باید با appVersionCode در twa/twa-manifest.json یکی باشد و با هر APK بالاتر برود
 export const APP_VERSION = '1.0.6';
 export const APP_BUILD = 6;
-export const APP_URL = 'https://kevinmehr1980-glitch.github.io/gold-app/';
 export const RELEASE_API = 'https://api.github.com/repos/kevinmehr1980-glitch/gold-app/releases/latest';
 export const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const LIVE_EVERY_MS = 15 * 60 * 1000;
