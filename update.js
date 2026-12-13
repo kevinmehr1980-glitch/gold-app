@@ -2,9 +2,10 @@
 import { APP_VERSION, APP_BUILD, RELEASE_API, UPDATE_EVERY_MS } from './config.js';
 import { $ } from './util.js';
 import { fa } from './format.js';
-import { isAndroidApp, androidAppUrl } from './native.js';
+import { isAndroidApp, isAndroidDevice, androidAppUrl } from './native.js';
 
 const IS_ANDROID_APP = isAndroidApp();
+const CAN_USE_NATIVE_UPDATE = IS_ANDROID_APP || isAndroidDevice();
 const launchParams = new URLSearchParams(location.search);
 // نسخه ۸ پارامتر ساخت ندارد؛ از ۹ به بعد APK مقدار واقعی خودش را در startUrl می‌دهد.
 const requestedBuild = Number(launchParams.get('native_build'));
@@ -20,7 +21,7 @@ export function androidUpdateUrl(apkUrl) {
 
 // نوار اعلان: برای APK به‌روزرسانی درون‌برنامه‌ای، برای نسخه وب دکمه بارگذاری مجدد
 function showBanner(text, kind, url = '') {
-  const nativeApk = kind === 'apk' && IS_ANDROID_APP;
+  const nativeApk = kind === 'apk' && CAN_USE_NATIVE_UPDATE;
   const link = $('banner-link');
   $('banner-text').textContent = text;
   link.hidden = kind !== 'apk';
@@ -43,10 +44,10 @@ export async function checkUpdate() {
     const latest = m ? Number(m[1]) : 0;
     const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
     if (latest > INSTALLED_BUILD && asset) {
-      showBanner(`نسخه اندروید ${fa(latest)} منتشر شده است.`, 'apk', asset.browser_download_url);
-      status.textContent = IS_ANDROID_APP
-        ? `نسخه ${fa(latest)} آماده به‌روزرسانی درون‌برنامه‌ای است.`
-        : `نسخه ${fa(latest)} آماده دریافت است.`;
+      showBanner(`نسخه ${fa(latest)} برنامه طلایاب منتشر شده است.`, 'apk', asset.browser_download_url);
+      status.textContent = CAN_USE_NATIVE_UPDATE
+        ? `نسخه ${fa(latest)} طلایاب آماده به‌روزرسانی درون‌برنامه‌ای است.`
+        : `نسخه ${fa(latest)} طلایاب آماده دریافت است.`;
     } else {
       status.textContent = 'نسخه شما به‌روز است.';
     }
