@@ -1,0 +1,55 @@
+/* ذخیره‌سازی تنظیمات و نرخ زنده در localStorage */
+import { state, LS_KEY, LS_LIVE, DEFAULTS } from './config.js';
+import { validNumber, validTime, cloneData } from './util.js';
+
+export function storageGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { state.storageWarning = true; return null; }
+}
+export function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) { state.storageWarning = true; return false; }
+}
+export function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) { state.storageWarning = true; }
+}
+
+export function loadSettings() {
+  const d = cloneData(DEFAULTS);
+  try {
+    const s = JSON.parse(storageGet(LS_KEY) || 'null');
+    if (!s || typeof s !== 'object') return d;
+    const n = (v, min, max, fallback) => validNumber(v, min, max) ?? fallback;
+    d.mazaneh = n(s.mazaneh, 1, 1e12, d.mazaneh);
+    d.abshode = n(s.abshode, 1, 1e11, d.abshode);
+    for (const k of ['ojrat', 'sood', 'tax', 'fee']) d[k] = n(s[k], 0, 100, d[k]);
+    for (const k of Object.keys(d.coins)) d.coins[k] = n(s.coins && s.coins[k], 1, 1e12, d.coins[k]);
+    d.mazanehAt = validTime(s.mazanehAt);
+    d.abshodeAt = validTime(s.abshodeAt);
+    d.abshodeMode = s.abshodeMode === 'derived' ? 'derived' : 'manual';
+    if (typeof s.auto === 'boolean') d.auto = s.auto;
+  } catch (e) { /* JSON خراب یا حافظه در دسترس نیست → مقادیر امن پیش‌فرض */ }
+  return d;
+}
+export function saveSettings(s) { return storageSet(LS_KEY, JSON.stringify(s)); }
+
+// نرخ ذخیره‌شده هم مانند ورودی خارجی اعتبارسنجی می‌شود.
+export function normalizeLive(data) {
+  if (!data || typeof data !== 'object') return null;
+  const geram18 = validNumber(data.geram18, 1e6, 1e9);
+  const at = validTime(data.at);
+  if (geram18 == null || at == null) return null;
+  const src = ['tgju (iran-market)', 'priceto.day'].includes(data.src) ? data.src : 'unknown';
+  const fx = {}, fxMeta = {};
+  for (const k of ['usd', 'usdt', 'eur', 'aed']) {
+    fx[k] = validNumber(data.fx && data.fx[k], 1e3, 1e7);
+    const m = data.fxMeta && data.fxMeta[k];
+    fxMeta[k] = {
+      src: m && ['iran-market', 'priceto.day', 'nobitex'].includes(m.src) ? m.src : 'unknown',
+      at: m ? validTime(m.at) : null,
+    };
+  }
+  return { geram18, coinEmami: validNumber(data.coinEmami, 1e7, 1e10),
+    coinAt: validTime(data.coinAt) || at, fx, fxMeta, src, at };
+}
+export function loadLive() {
+  try { return normalizeLive(JSON.parse(storageGet(LS_LIVE) || 'null')); } catch (e) { return null; }
+}
