@@ -21,7 +21,7 @@ export function initIntro() {
     event.preventDefault(); dismiss();
   });
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  removeTimer = setTimeout(dismiss, reduced ? 1100 : 2550);
+  removeTimer = setTimeout(dismiss, reduced ? 1100 : 5550);
 }
 
 export function initTabs() {
