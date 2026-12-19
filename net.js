@@ -1,6 +1,6 @@
 /* دریافت خودکار نرخ (بدون کلید) — مبنای اصلی: bonbast (کرال‌شده در GitHub Actions)
    پشتیبان: iran-market (TGJU) و priceto.day؛ تتر همیشه از نوبیتکس */
-import { POP_URL, BONBAST_URL, PRICETO_URL, NOBITEX_URL, BONBAST_ACCEPT_MS, BONBAST_FRESH_MS } from './config.js';
+import { POP_URL, BONBAST_URL, PRICETO_URL, NOBITEX_URL, BONBAST_ACCEPT_MS } from './config.js';
 import { validNumber, validTime } from './util.js';
 
 // اولویت: bonbast (تومان، تازه‌تر و بدون تعطیلی بازار)؛ پشتیبان: iran-market (تومان)؛ آخر: priceto.day (ریال ÷ ۱۰)
@@ -80,15 +80,10 @@ async function pricetoFallback() {
 }
 
 export async function fetchLive() {
-  // مبنای اصلی: bonbast؛ ارز و سکه‌هایش همراه با آن می‌آیند.
+  // مبنای اصلی: bonbast؛ تا وقتی فایل bonbast در پنجره‌ی قابل‌قبول است (BONBAST_ACCEPT_MS)
+  // حتی اگر TGJU تازه‌تر باشد، مبنا عوض نمی‌شود؛ کهنگی با badge «قدیمی» نشان داده می‌شود.
   const bb = await bonbastRates();
-  const bbFresh = bb && Date.now() - bb.at <= BONBAST_FRESH_MS;
-  // اگر bonbast تازه است، همان مبناست. اگر کهنه/نبود، TGJU را امتحان می‌کنیم؛ فقط وقتی TGJU واقعاً
-  // تازه‌تر از bonbast باشد جای آن را می‌گیرد، وگرنه bonbast کهنهٔ قابل‌قبول بهتر از عوض‌کردن مبناست.
-  let fb = null;
-  if (!bbFresh) { try { fb = await iranMarket(); } catch (e) { fb = null; } }
-  if (fb && bb && fb.at <= bb.at) fb = null;
-  if (bb && bb.gold18 != null && !fb) {
+  if (bb && bb.gold18 != null) {
     const packed = unpackFx({ usd: { value: bb.usd, src: 'bonbast', at: bb.at },
       eur: bb.eur != null ? { value: bb.eur, src: 'bonbast', at: bb.at } : null,
       usdt: null, gbp: bb.gbp != null ? { value: bb.gbp, src: 'bonbast', at: bb.at } : null,
@@ -100,7 +95,8 @@ export async function fetchLive() {
       ...packed, bbCoins, bbUsdBuy: bb.usdBuy, src: 'bonbast', at: bb.at };
   }
   // پشتیبان: TGJU (iran-market) و اگر آن هم نبود priceto.day
-  if (!fb) { try { fb = await iranMarket(); } catch (e) { fb = null; } }
+  let fb = null;
+  try { fb = await iranMarket(); } catch (e) { fb = null; }
   if (!fb) { fb = await pricetoFallback(); }
   const usdt = await nobitexUsdt();
   const fx = fb.fx || {};
