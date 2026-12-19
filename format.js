@@ -23,7 +23,7 @@ export function gramText(grams) {
 }
 export function sourceName(src) {
   return { 'tgju (iran-market)': 'TGJU / iran-market', 'iran-market': 'TGJU / iran-market',
-    'priceto.day': 'priceto.day', nobitex: 'نوبیتکس' }[src] || 'منبع قبلی (نامشخص)';
+    'priceto.day': 'priceto.day', nobitex: 'نوبیتکس', bonbast: 'bonbast' }[src] || 'منبع قبلی (نامشخص)';
 }
 export function timeFa(ms) {
   return validTime(ms) == null ? 'زمان نامشخص' : new Date(ms).toLocaleTimeString('fa-IR',
