@@ -5,7 +5,7 @@ import { fa, fmt, fmt2, tomans, gramText, timeFa, sourceName } from './format.js
 import { readNumber, showError } from './input.js';
 import { storageGet } from './storage.js';
 import { rates, useLive, rateCaption, manualRateCaption, goldRateCaption, abshodeRateCaption,
-  abshodeWarning, mazanehWarning, coinWarning, coinPrice } from './rates.js';
+  abshodeWarning, mazanehWarning, coinWarning, coinPrice, bonbastCoin, bonbastCoinEmami } from './rates.js';
 import { renderCoin } from './coin.js';
 
 const E = window.GoldEngine;
@@ -47,6 +47,9 @@ export function renderFx() {
     const row = document.createElement('div'); row.className = 'rate-row';
     const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = label;
     const meta = document.createElement('small'); meta.className = 'rate-meta'; meta.textContent = rateCaption(state.LIVE.fxMeta[key]);
+    // ستون خرید دلار bonbast (اگر نرخ دلار از bonbast آمده باشد)
+    if (key === 'usd' && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].src === 'bonbast' && state.LIVE.bbUsdBuy != null)
+      meta.textContent += ` · خرید ${fmt(state.LIVE.bbUsdBuy)}`;
     lbl.append(meta);
     const val = document.createElement('span'); val.className = 'val'; val.innerHTML = fx[key] != null ? tomans(fx[key]) : '—';
     row.append(lbl, val); $('fxRates').append(row);
@@ -101,11 +104,32 @@ export function renderRates() {
   for (const key of Object.keys(E.COINS)) {
     const d = E.coinDeal({ price: coinPrice(key), count: 1, coinKey: key, geram24: r.geram24 });
     const autoCoin = useLive() && key === 'emami' && state.LIVE.coinEmami != null;
-    const source = autoCoin ? rateCaption({ src: state.LIVE.src, at: state.LIVE.coinAt }) : 'قیمت دستی / ذخیره‌شده';
+    const bb = bonbastCoin(key);
+    const source = autoCoin ? rateCaption({ src: state.LIVE.src, at: state.LIVE.coinAt })
+      : bb ? rateCaption({ src: 'bonbast', at: state.LIVE.bbCoins.at })
+      : 'قیمت دستی / ذخیره‌شده';
+    if (bb) {
+      // سکه از bonbast: فروش به‌عنوان عدد اصلی، خرید کنار آن
+      wrap.insertAdjacentHTML('beforeend', `
+        <div class="rate-row">
+          <span class="lbl">${d.title}<small class="rate-meta">${source}${bb.buy != null ? ` · خرید ${fmt(bb.buy)}` : ''}</small></span>
+          <span class="val">${tomans(bb.sell)}</span>
+        </div>`);
+    } else {
+      wrap.insertAdjacentHTML('beforeend', `
+        <div class="rate-row">
+          <span class="lbl">${d.title}<small class="rate-meta">${source}</small></span>
+          <span class="val">${tomans(coinPrice(key))}</span>
+        </div>`);
+    }
+  }
+  // امامی bonbast جدا نشان داده می‌شود تا اختلاف با TGJU دیده و قابل استفاده باشد
+  const bbEmami = bonbastCoinEmami();
+  if (bbEmami) {
     wrap.insertAdjacentHTML('beforeend', `
       <div class="rate-row">
-        <span class="lbl">${d.title}<small class="rate-meta">${source}</small></span>
-        <span class="val">${tomans(coinPrice(key))}</span>
+        <span class="lbl">سکه امامی (bonbast)<small class="rate-meta">${rateCaption({ src: 'bonbast', at: state.LIVE.bbCoins.at })}${bbEmami.buy != null ? ` · خرید ${fmt(bbEmami.buy)}` : ''}</small></span>
+        <span class="val">${tomans(bbEmami.sell)}</span>
       </div>`);
   }
 

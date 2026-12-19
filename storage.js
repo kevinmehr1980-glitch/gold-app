@@ -43,12 +43,25 @@ export function normalizeLive(data) {
     fx[k] = validNumber(data.fx && data.fx[k], 1e3, 1e7);
     const m = data.fxMeta && data.fxMeta[k];
     fxMeta[k] = {
-      src: m && ['iran-market', 'priceto.day', 'nobitex'].includes(m.src) ? m.src : 'unknown',
+      src: m && ['iran-market', 'priceto.day', 'nobitex', 'bonbast'].includes(m.src) ? m.src : 'unknown',
       at: m ? validTime(m.at) : null,
     };
   }
+  // سکه‌های bonbast (فروش/خرید)؛ فقط مقادیر معتبر نگه داشته می‌شوند
+  let bbCoins = null;
+  if (data.bbCoins && typeof data.bbCoins === 'object') {
+    const coins = {};
+    for (const k of ['emami', 'bahar', 'half', 'quarter', 'gram']) {
+      const p = data.bbCoins[k];
+      const sell = validNumber(p && p.sell, 1e6, 1e11);
+      if (sell != null) coins[k] = { sell, buy: validNumber(p.buy, 1e6, 1e11) };
+    }
+    const bbAt = validTime(data.bbCoins.at);
+    if (Object.keys(coins).length && bbAt != null) bbCoins = { ...coins, src: 'bonbast', at: bbAt };
+  }
+  const bbUsdBuy = validNumber(data.bbUsdBuy, 1e5, 1e7);
   return { geram18, coinEmami: validNumber(data.coinEmami, 1e7, 1e10),
-    coinAt: validTime(data.coinAt) || at, fx, fxMeta, src, at };
+    coinAt: validTime(data.coinAt) || at, fx, fxMeta, bbCoins, bbUsdBuy, src, at };
 }
 export function loadLive() {
   try { return normalizeLive(JSON.parse(storageGet(LS_LIVE) || 'null')); } catch (e) { return null; }
