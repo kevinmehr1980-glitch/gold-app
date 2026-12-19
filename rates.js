@@ -30,17 +30,15 @@ export function mazanehWarning(r) {
     : '';
 }
 export function coinPrice(key) {
+  // مبنای اصلی bonbast برای همه سکه‌ها؛ در نبود آن امامی از TGJU و بقیه از تنظیمات
+  const bb = useLive() && state.LIVE.bbCoins ? state.LIVE.bbCoins[key] : null;
+  if (bb && bb.sell > 0) return bb.sell;
   return useLive() && key === 'emami' && state.LIVE.coinEmami ? state.LIVE.coinEmami : state.S.coins[key];
 }
-// سکه‌های bonbast (فروش/خرید) برای نمایش جداگانه؛ امامی همچنان از TGJU می‌آید.
+// سکه‌های bonbast (فروش/خرید)؛ مبنای اصلی همه سکه‌ها.
 export function bonbastCoin(key) {
-  if (!useLive() || !state.LIVE.bbCoins || key === 'emami') return null;
-  const p = state.LIVE.bbCoins[key];
-  return p && p.sell > 0 ? p : null;
-}
-export function bonbastCoinEmami() {
   if (!useLive() || !state.LIVE.bbCoins) return null;
-  const p = state.LIVE.bbCoins.emami;
+  const p = state.LIVE.bbCoins[key];
   return p && p.sell > 0 ? p : null;
 }
 // تشخیص «صفر اضافه» برای سکه‌ها: دو قیمت از یک خانواده باید نسبت وزنشان را داشته باشند.
