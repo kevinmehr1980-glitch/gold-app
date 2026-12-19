@@ -1,6 +1,6 @@
 /* دریافت خودکار نرخ (بدون کلید) — مبنای اصلی: bonbast (کرال‌شده در GitHub Actions)
    پشتیبان: iran-market (TGJU) و priceto.day؛ تتر همیشه از نوبیتکس */
-import { POP_URL, BONBAST_URL, PRICETO_URL, NOBITEX_URL, BONBAST_MAX_AGE_MS } from './config.js';
+import { POP_URL, BONBAST_URL, PRICETO_URL, NOBITEX_URL, BONBAST_ACCEPT_MS, BONBAST_FRESH_MS } from './config.js';
 import { validNumber, validTime } from './util.js';
 
 // اولویت: bonbast (تومان، تازه‌تر و بدون تعطیلی بازار)؛ پشتیبان: iran-market (تومان)؛ آخر: priceto.day (ریال ÷ ۱۰)
@@ -35,12 +35,13 @@ export async function nobitexUsdt() {
   return value == null ? null : { value, src: 'nobitex', at: Date.now() };
 }
 // bonbast از طریق فایل کرال‌شده در GitHub Actions: عددها تومان‌اند؛ usd.sell = قیمت فروش صرافی (نرخ اصلی جدول).
-// اگر فایل قدیمی‌تر از حد مجاز باشد نادیده گرفته می‌شود تا نرخ کهنه جای منبع دیگر را نگیرد.
+// چند ساعت کهنه‌شدن فایل (مثلاً وقتی کرون GitHub دیر اجرا می‌شود) بهتر از عوض‌کردن مبنا به منبع دیگر است؛
+// پس فایل تا BONBAST_ACCEPT_MS پذیرفته می‌شود و «کهنگی»اش در badge و زیرعنوان ستون‌ها دیده می‌شود.
 export async function bonbastRates() {
   const x = await getJSON(BONBAST_URL).catch(() => null);
   if (!x || typeof x !== 'object') return null;
   const at = validTime(Date.parse(x.fetchedAt));
-  if (at == null || Date.now() - at > BONBAST_MAX_AGE_MS || Date.now() - at < -10 * 60 * 1000) return null;
+  if (at == null || Date.now() - at > BONBAST_ACCEPT_MS || Date.now() - at < -10 * 60 * 1000) return null;
   const val = (v, lo, hi) => validNumber(v, lo, hi);
   const usd = val(x.usd && x.usd.sell, 1e5, 1e7);
   if (usd == null) return null;
@@ -81,7 +82,13 @@ async function pricetoFallback() {
 export async function fetchLive() {
   // مبنای اصلی: bonbast؛ ارز و سکه‌هایش همراه با آن می‌آیند.
   const bb = await bonbastRates();
-  if (bb && bb.gold18 != null) {
+  const bbFresh = bb && Date.now() - bb.at <= BONBAST_FRESH_MS;
+  // اگر bonbast تازه است، همان مبناست. اگر کهنه/نبود، TGJU را امتحان می‌کنیم؛ فقط وقتی TGJU واقعاً
+  // تازه‌تر از bonbast باشد جای آن را می‌گیرد، وگرنه bonbast کهنهٔ قابل‌قبول بهتر از عوض‌کردن مبناست.
+  let fb = null;
+  if (!bbFresh) { try { fb = await iranMarket(); } catch (e) { fb = null; } }
+  if (fb && bb && fb.at <= bb.at) fb = null;
+  if (bb && bb.gold18 != null && !fb) {
     const packed = unpackFx({ usd: { value: bb.usd, src: 'bonbast', at: bb.at },
       eur: bb.eur != null ? { value: bb.eur, src: 'bonbast', at: bb.at } : null,
       usdt: null, gbp: bb.gbp != null ? { value: bb.gbp, src: 'bonbast', at: bb.at } : null,
@@ -92,10 +99,9 @@ export async function fetchLive() {
     return { geram18: bb.gold18, coinEmami: bb.coins.emami ? bb.coins.emami.sell : null, coinAt: bb.at,
       ...packed, bbCoins, bbUsdBuy: bb.usdBuy, src: 'bonbast', at: bb.at };
   }
-  // پشتیبان اگر bonbast در دسترس/تازه نبود: TGJU (iran-market) و بعد priceto.day
-  let fb = null, err = null;
-  try { fb = await iranMarket(); } catch (e) { err = e; }
-  if (!fb) { try { fb = await pricetoFallback(); } catch (e) { throw err || e; } }
+  // پشتیبان: TGJU (iran-market) و اگر آن هم نبود priceto.day
+  if (!fb) { try { fb = await iranMarket(); } catch (e) { fb = null; } }
+  if (!fb) { fb = await pricetoFallback(); }
   const usdt = await nobitexUsdt();
   const fx = fb.fx || {};
   const packed = unpackFx({ usd: fx.usd || null, eur: fx.eur || null, gbp: fx.gbp || null, aed: fx.aed || null, usdt });
