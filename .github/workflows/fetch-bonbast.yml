@@ -1,11 +1,13 @@
 name: Fetch Bonbast
 
-# هر ۱۰ دقیقه نرخ‌های bonbast.com (دلار آزاد، یورو، پوند، درهم، گرم ۱۸ و سکه‌ها) را
-# با کرال سمت سرور می‌گیرد و در data/bonbast.json کامیت می‌کند تا اپ آن را از raw GitHub بخواند.
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fetch-bonbast.yml'
+      - 'scripts/fetch-bonbast.mjs'
 
 permissions:
   contents: write
@@ -25,6 +27,8 @@ jobs:
         with:
           node-version: '20'
 
+      # هر ۱۰ دقیقه نرخ‌های bonbast.com (دلار آزاد، یورو، پوند، درهم، گرم ۱۸ و سکه‌ها) را
+      # با کرال سمت سرور می‌گیرد و در data/bonbast.json کامیت می‌کند تا اپ آن را از raw GitHub بخواند.
       # بدون npm install: اسکریپت فقط از fetch داخلی Node استفاده می‌کند.
       - name: Fetch bonbast prices
         run: node scripts/fetch-bonbast.mjs
