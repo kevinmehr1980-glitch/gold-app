@@ -78,6 +78,13 @@ components = """
         android:exported="false"
         android:launchMode="singleTop"
         android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <receiver
+        android:name=".UpdateReplacedReceiver"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        </intent-filter>
+    </receiver>
 """
 if "com.kevinmehr.goldyab.fileprovider" not in text:
     if "</application>" not in text:

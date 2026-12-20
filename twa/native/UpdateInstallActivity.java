@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.widget.Toast;
 
 /**
@@ -12,6 +13,9 @@ import android.widget.Toast;
  * بدون رابط کاربری؛ سیستم این Activity را با IntentSender جلسه نصب فراخوانی می‌کند.
  */
 public class UpdateInstallActivity extends Activity {
+    static final String PREFS = "goldyab.update";
+    static final String KEY_RELAUNCHED_AT = "relaunched_at";
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -54,6 +58,8 @@ public class UpdateInstallActivity extends Activity {
 
     /** برنامه نصب‌شده (نسخه تازه) را با تسک تازه باز می‌کند. */
     private void launchApp() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putLong(KEY_RELAUNCHED_AT, SystemClock.elapsedRealtime()).commit();
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
