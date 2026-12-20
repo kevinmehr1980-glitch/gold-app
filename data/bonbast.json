@@ -1,17 +1,17 @@
 {
  "source": "bonbast.com",
- "fetchedAt": "2026-12-20T07:50:39.141Z",
- "siteTime": "December 20, 2026 07:50",
- "siteTimeFa": "1405/09/29 11:20",
+ "fetchedAt": "2026-12-20T08:00:53.797Z",
+ "siteTime": "December 20, 2026 08:00",
+ "siteTimeFa": "1405/09/29 11:30",
  "usd": {
-  "sell": 291000,
-  "buy": 290800
+  "sell": 291800,
+  "buy": 291600
  },
- "eur": 310600,
- "gbp": 371250,
- "aed": 79250,
- "gold18": 25128122,
- "mithqal": 108850000,
+ "eur": 311450,
+ "gbp": 372300,
+ "aed": 79450,
+ "gold18": 25054249,
+ "mithqal": 108530000,
  "emami": {
   "sell": 252000000,
   "buy": 247000000
