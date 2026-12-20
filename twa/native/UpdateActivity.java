@@ -1,14 +1,9 @@
 package com.kevinmehr.goldyab;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -16,7 +11,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -25,25 +22,43 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 
-/** دریافت APK نسخه تازه از Release رسمی، نصب با PackageInstaller و باز کردن دوباره برنامه پس از تکمیل. */
+/**
+ * دریافت APK نسخه تازه از Release رسمی (یا آینه هم‌دامنه GitHub Pages) با HttpURLConnection،
+ * نصب با PackageInstaller و باز کردن دوباره برنامه پس از تکمیل.
+ */
 public class UpdateActivity extends Activity {
     private static final int UNKNOWN_SOURCES_REQUEST = 81;
     private static final String INSTALL_CALLBACK_ACTION = "com.kevinmehr.goldyab.action.INSTALL_CALLBACK";
+    private static final int TIMEOUT_MS = 20000;
+    private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
+
     private File apkFile;
-    private long downloadId = -1;
     private TextView status;
     private ProgressBar progress;
     private Button retry;
-    private BroadcastReceiver receiver;
+    private Button browser;
+    private volatile boolean downloading;
+
+    private String primaryUrl = "";
+    private String mirrorUrl = "";
+    private String expectedSha = "";
+    private String lastError = "";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildView();
+        readParams();
         startDownload();
     }
 
@@ -55,8 +70,10 @@ public class UpdateActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
         root.setBackgroundColor(Color.rgb(15, 17, 21));
 
-        progress = new ProgressBar(this);
-        root.addView(progress);
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        root.addView(progress, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         status = new TextView(this);
         status.setText("در حال دریافت نسخه جدید…");
@@ -70,88 +87,178 @@ public class UpdateActivity extends Activity {
         retry = new Button(this);
         retry.setText("تلاش دوباره");
         retry.setOnClickListener(v -> startDownload());
-        retry.setVisibility(android.view.View.GONE);
+        retry.setVisibility(View.GONE);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         buttonParams.topMargin = dp(20);
         root.addView(retry, buttonParams);
+
+        browser = new Button(this);
+        browser.setText("باز کردن لینک دانلود در مرورگر");
+        browser.setOnClickListener(v -> openInBrowser());
+        browser.setVisibility(View.GONE);
+        root.addView(browser, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
     }
 
-    private void startDownload() {
+    private void readParams() {
         Uri source = getIntent() == null ? null : getIntent().getData();
-        Uri apk = source == null ? null : safeApkUri(source.getQueryParameter("url"));
-        if (apk == null) {
+        primaryUrl = source == null ? null : safeApkUri(source.getQueryParameter("url"));
+        if (primaryUrl == null) primaryUrl = "";
+        String mirror = source == null ? null : safeApkUri(source.getQueryParameter("mirror"));
+        mirrorUrl = mirror == null ? "" : mirror;
+        String sha = source == null ? null : source.getQueryParameter("sha");
+        expectedSha = sha == null ? "" : sha.toLowerCase().replace("sha256:", "");
+    }
+
+    /** فقط APK موجود در Release رسمی طلایاب یا آینه هم‌دامنه GitHub Pages قابل دریافت است. */
+    private static String safeApkUri(String value) {
+        if (value == null) return null;
+        Uri uri = Uri.parse(value);
+        String path = uri.getPath();
+        if (!"https".equals(uri.getScheme()) || path == null || !path.endsWith(".apk")) return null;
+        String host = uri.getHost();
+        if ("github.com".equals(host)) {
+            if (!path.startsWith("/kevinmehr1980-glitch/gold-app/releases/download/")) return null;
+            return uri.toString();
+        }
+        if ("kevinmehr1980-glitch.github.io".equals(host)) {
+            if (!path.startsWith("/gold-app/apk/")) return null;
+            return uri.toString();
+        }
+        if ("raw.githubusercontent.com".equals(host)) {
+            if (!path.startsWith("/kevinmehr1980-glitch/gold-app/main/apk/")) return null;
+            return uri.toString();
+        }
+        return null;
+    }
+
+    private void startDownload() {
+        if (downloading) return;
+        if (primaryUrl.isEmpty() && mirrorUrl.isEmpty()) {
             Toast.makeText(this, "نشانی به‌روزرسانی معتبر نیست.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
-
-        retry.setVisibility(android.view.View.GONE);
-        progress.setVisibility(android.view.View.VISIBLE);
-        status.setText("در حال دریافت نسخه جدید…");
         File downloads = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
         if (downloads == null || (!downloads.exists() && !downloads.mkdirs())) {
-            showFailure();
+            showFailure("حافظه دستگاه در دسترس نیست.");
             return;
         }
         apkFile = new File(downloads, "goldyab-update.apk");
         if (apkFile.exists() && !apkFile.delete()) {
-            showFailure();
+            showFailure("حذف فایل قدیمی به‌روزرسانی ممکن نشد.");
             return;
         }
 
-        registerReceiver();
-        DownloadManager.Request request = new DownloadManager.Request(apk);
-        request.setTitle("به‌روزرسانی طلایاب");
-        request.setDescription("دریافت نسخه جدید");
-        request.setMimeType("application/vnd.android.package-archive");
-        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        request.setAllowedOverMetered(true);
-        request.setAllowedOverRoaming(false);
-        request.setDestinationUri(Uri.fromFile(apkFile));
+        retry.setVisibility(View.GONE);
+        browser.setVisibility(View.GONE);
+        progress.setVisibility(View.VISIBLE);
+        progress.setProgress(0);
+        status.setText("در حال دریافت نسخه جدید…");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        downloading = true;
+        lastError = "";
+        final List<String> candidates = new ArrayList<>();
+        if (!primaryUrl.isEmpty()) candidates.add(primaryUrl);
+        if (!mirrorUrl.isEmpty() && !mirrorUrl.equals(primaryUrl)) candidates.add(mirrorUrl);
+        new Thread(() -> downloadAll(candidates)).start();
+    }
+
+    private void downloadAll(List<String> candidates) {
+        StringBuilder errors = new StringBuilder();
+        for (String candidate : candidates) {
+            try {
+                downloadFrom(candidate);
+                runOnUiThread(this::installApk);
+                return;
+            } catch (IOException | RuntimeException failure) {
+                String message = failure.getMessage() == null
+                        ? failure.getClass().getSimpleName() : failure.getMessage();
+                if (errors.length() > 0) errors.append(" | ");
+                errors.append(message);
+                if (apkFile != null && apkFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                }
+            }
+        }
+        lastError = errors.toString();
+        runOnUiThread(() -> showFailure("دریافت نسخه جدید ناموفق بود."));
+    }
+
+    private void downloadFrom(String urlString) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
+        connection.setInstanceFollowRedirects(true);
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        connection.setRequestProperty("Accept", "application/octet-stream");
+        connection.setRequestProperty("User-Agent", "GoldyabUpdater");
         try {
-            downloadId = ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-        } catch (RuntimeException error) {
-            showFailure();
+            int code = connection.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
+            long total = connection.getContentLengthLong();
+            if (total > MAX_APK_BYTES) throw new IOException("فایل بزرگ‌تر از حد مجاز است");
+            try (InputStream in = connection.getInputStream();
+                 OutputStream out = new FileOutputStream(apkFile)) {
+                byte[] buffer = new byte[64 * 1024];
+                long readTotal = 0;
+                int lastPercent = -1;
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    readTotal += read;
+                    if (readTotal > MAX_APK_BYTES) throw new IOException("فایل بزرگ‌تر از حد مجاز است");
+                    if (total > 0) {
+                        int percent = (int) Math.min(100, readTotal * 100 / total);
+                        if (percent != lastPercent) {
+                            lastPercent = percent;
+                            final int shown = percent;
+                            runOnUiThread(() -> {
+                                progress.setProgress(shown);
+                                status.setText("در حال دریافت نسخه جدید… " + shown + "٪");
+                            });
+                        }
+                    }
+                }
+                out.flush();
+            }
+        } finally {
+            connection.disconnect();
+        }
+        if (apkFile.length() < 1024 * 1024) throw new IOException("فایل دریافتی ناقص است");
+        if (!isZipMagic(apkFile)) throw new IOException("فایل دریافتی APK معتبر نیست");
+        if (!expectedSha.isEmpty()) {
+            String actual = sha256(apkFile);
+            if (!expectedSha.equals(actual)) throw new IOException("اثر انگشت فایل مطابقت ندارد");
         }
     }
 
-    /** فقط فایل APK موجود در Release رسمی طلایاب قابل دریافت است. */
-    private static Uri safeApkUri(String value) {
-        if (value == null) return null;
-        Uri uri = Uri.parse(value);
-        String path = uri.getPath();
-        if (!"https".equals(uri.getScheme()) || !"github.com".equals(uri.getHost()) || path == null) return null;
-        if (!path.startsWith("/kevinmehr1980-glitch/gold-app/releases/download/") || !path.endsWith(".apk")) return null;
-        return uri;
+    private static boolean isZipMagic(File file) {
+        try (InputStream in = new FileInputStream(file)) {
+            return in.read() == 'P' && in.read() == 'K' && in.read() == 3 && in.read() == 4;
+        } catch (IOException error) {
+            return false;
+        }
     }
 
-    private void registerReceiver() {
-        if (receiver != null) return;
-        receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context context, Intent intent) {
-                if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) == downloadId) checkDownload();
-            }
-        };
-        IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-        else registerReceiver(receiver, filter);
-    }
-
-    private void checkDownload() {
-        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(downloadId))) {
-            if (cursor == null || !cursor.moveToFirst()) { showFailure(); return; }
-            int result = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-            if (result == DownloadManager.STATUS_SUCCESSFUL && apkFile.isFile() && apkFile.length() > 0) installApk();
-            else if (result != DownloadManager.STATUS_PENDING && result != DownloadManager.STATUS_RUNNING) showFailure();
-        } catch (RuntimeException error) {
-            showFailure();
+    private static String sha256(File file) {
+        try (InputStream in = new FileInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
+            StringBuilder hex = new StringBuilder();
+            for (byte value : digest.digest()) hex.append(String.format("%02x", value));
+            return hex.toString();
+        } catch (Exception error) {
+            return "";
         }
     }
 
     private void installApk() {
+        downloading = false;
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             status.setText("برای نصب، اجازه «نصب برنامه‌های ناشناس» را فعال کنید.");
             Intent permission = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -159,9 +266,10 @@ public class UpdateActivity extends Activity {
             startActivityForResult(permission, UNKNOWN_SOURCES_REQUEST);
             return;
         }
-        progress.setVisibility(android.view.View.VISIBLE);
+        progress.setVisibility(View.GONE);
         status.setText("در حال نصب نسخه جدید…");
-        retry.setVisibility(android.view.View.GONE);
+        retry.setVisibility(View.GONE);
+        browser.setVisibility(View.GONE);
         // نوشتن APK در Session و commit با IntentSender به UpdateInstallActivity؛ پس از نصب موفق
         // سیستم آن Activity را با وضعیت STATUS_SUCCESS باز می‌کند و برنامه دوباره باز می‌شود.
         new Thread(this::commitInstallSession).start();
@@ -200,7 +308,17 @@ public class UpdateActivity extends Activity {
                     try { installer.abandonSession(sessionId); } catch (RuntimeException ignored) { }
                 }
             }
-            runOnUiThread(this::showFailure);
+            runOnUiThread(() -> showFailure("نصب نسخه جدید ناموفق بود."));
+        }
+    }
+
+    private void openInBrowser() {
+        String target = primaryUrl.isEmpty() ? mirrorUrl : primaryUrl;
+        if (target.isEmpty()) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "مرورگر در دسترس نیست.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -215,22 +333,17 @@ public class UpdateActivity extends Activity {
         }
     }
 
-    private void showFailure() {
-        progress.setVisibility(android.view.View.GONE);
-        status.setText("دریافت یا نصب نسخه جدید ناموفق بود. اتصال اینترنت را بررسی کنید.");
-        retry.setVisibility(android.view.View.VISIBLE);
+    private void showFailure(String message) {
+        downloading = false;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        progress.setVisibility(View.GONE);
+        status.setText(message + "\nاتصال اینترنت را بررسی کنید یا از دکمه زیر برای دانلود در مرورگر استفاده کنید."
+                + (lastError.isEmpty() ? "" : "\n(" + lastError + ")"));
+        retry.setVisibility(View.VISIBLE);
+        browser.setVisibility(View.VISIBLE);
     }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (receiver != null) {
-            try { unregisterReceiver(receiver); } catch (IllegalArgumentException ignored) { }
-            receiver = null;
-        }
-        super.onDestroy();
     }
 }

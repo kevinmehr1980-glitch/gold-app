@@ -14,18 +14,25 @@ const requestedVersion = launchParams.get('native_version') || '';
 const INSTALLED_VERSION = IS_ANDROID_APP
   ? (/^\d+\.\d+\.\d+$/.test(requestedVersion) ? requestedVersion : '1.0.8') : APP_VERSION;
 
+// آینه APK روی GitHub Pages (همان دامنه وب‌اپ) برای وقتی دانلود از GitHub Releases در دسترس نیست.
+const APK_MIRROR_BASE = 'https://kevinmehr1980-glitch.github.io/gold-app/apk/';
+
 // در پوسته اندروید، Activity دانلود و نصب را باز می‌کند؛ بیرون آن دانلود مستقیم باقی می‌ماند.
-export function androidUpdateUrl(apkUrl) {
-  return androidAppUrl('update', 'url', apkUrl, apkUrl);
+export function androidUpdateUrl(apkUrl, assetName = '', sha = '') {
+  const mirror = assetName ? APK_MIRROR_BASE + assetName : '';
+  const extra = {};
+  if (mirror) extra.mirror = mirror;
+  if (sha) extra.sha = String(sha).replace(/^sha256:/, '');
+  return androidAppUrl('update', 'url', apkUrl, apkUrl, extra);
 }
 
 // نوار اعلان: برای APK به‌روزرسانی درون‌برنامه‌ای، برای نسخه وب دکمه بارگذاری مجدد
-function showBanner(text, kind, url = '') {
+function showBanner(text, kind, url = '', assetName = '', sha = '') {
   const nativeApk = kind === 'apk' && CAN_USE_NATIVE_UPDATE;
   const link = $('banner-link');
   $('banner-text').textContent = text;
   link.hidden = kind !== 'apk';
-  link.href = nativeApk ? androidUpdateUrl(url) : url;
+  link.href = nativeApk ? androidUpdateUrl(url, assetName, sha) : url;
   link.textContent = nativeApk ? 'به‌روزرسانی' : 'دریافت';
   if (nativeApk) link.removeAttribute('target');
   else link.target = '_blank';
@@ -44,7 +51,7 @@ export async function checkUpdate() {
     const latest = m ? Number(m[1]) : 0;
     const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
     if (latest > INSTALLED_BUILD && asset) {
-      showBanner(`نسخه ${fa(latest)} برنامه طلایاب منتشر شده است.`, 'apk', asset.browser_download_url);
+      showBanner(`نسخه ${fa(latest)} برنامه طلایاب منتشر شده است.`, 'apk', asset.browser_download_url, asset.name || '', asset.digest || '');
       status.textContent = CAN_USE_NATIVE_UPDATE
         ? `نسخه ${fa(latest)} طلایاب آماده به‌روزرسانی درون‌برنامه‌ای است.`
         : `نسخه ${fa(latest)} طلایاب آماده دریافت است.`;

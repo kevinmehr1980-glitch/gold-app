@@ -17,6 +17,8 @@ export function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent || '');
 }
 
-export function androidAppUrl(host, parameter, value, fallbackUrl) {
-  return `intent://${host}?${parameter}=${encodeURIComponent(value)}#Intent;scheme=goldyab;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`;
+export function androidAppUrl(host, parameter, value, fallbackUrl, extra = {}) {
+  const params = [[parameter, value], ...Object.entries(extra)].filter(([, v]) => v);
+  const query = params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+  return `intent://${host}?${query}#Intent;scheme=goldyab;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`;
 }
