@@ -70,10 +70,10 @@ public class AlertSyncActivity extends Activity {
             prefs(this).edit().putString(CONFIG, next.toString()).apply();
             hasAlerts = hasLimits(next);
             if (hasAlerts) schedule(this); else cancel(this);
-            Toast.makeText(this, hasAlerts ? "هشدارهای پس‌زمینه ذخیره شدند" : "همه هشدارهای پس‌زمینه خاموش شدند", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, hasAlerts ? "هشدارها ذخیره شد. در پس‌زمینه هم بررسی می‌شوند." : "همه هشدارهای پس‌زمینه خاموش شدند.", Toast.LENGTH_LONG).show();
         } catch (IllegalArgumentException | JSONException error) {
             hasAlerts = false;
-            Toast.makeText(this, "انتقال هشدارها ناموفق بود.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "فرستادن هشدارها به بخش پس‌زمینه نشد.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -81,7 +81,7 @@ public class AlertSyncActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
         } else if (!notificationsEnabled()) {
-            Toast.makeText(this, "برای دریافت هشدار، اعلان‌های طلایاب را در تنظیمات گوشی فعال کنید.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "برای گرفتن هشدار، اعلان‌های طلایاب را در تنظیمات گوشی روشن کنید.", Toast.LENGTH_LONG).show();
             finish();
         } else {
             finish();
@@ -93,7 +93,7 @@ public class AlertSyncActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == NOTIFICATION_PERMISSION_REQUEST
                 && (results.length == 0 || results[0] != PackageManager.PERMISSION_GRANTED)) {
-            Toast.makeText(this, "بدون اجازه اعلان، نمایش هشدار در پس‌زمینه ممکن نیست.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "تا اجازه اعلان ندهید، هشدار در پس‌زمینه نشان داده نمی‌شود.", Toast.LENGTH_LONG).show();
         }
         finish();
     }

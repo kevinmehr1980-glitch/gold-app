@@ -119,7 +119,7 @@ public class PriceAlertJobService extends JobService {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "هشدار قیمت", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("عبور قیمت طلا و سکه از آستانه انتخابی شما");
+            channel.setDescription("وقتی قیمت طلا یا سکه از آستانه‌ای که تعیین کرده‌اید رد شود");
             manager.createNotificationChannel(channel);
         }
         if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return;
@@ -131,7 +131,7 @@ public class PriceAlertJobService extends JobService {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String title = (item.equals("gold") ? "گرم ۱۸ عیار" : "سکه امامی") + " · هشدار طلایاب";
         String body = (direction.equals("hi") ? "به بالاتر از " : "به پایین‌تر از ") + money(limit)
-                + " تومان رسید؛ قیمت فعلی " + money(price) + " تومان";
+                + " تومان رسید. قیمت فعلی: " + money(price) + " تومان";
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         Notification notification = builder.setSmallIcon(getApplicationInfo().icon)

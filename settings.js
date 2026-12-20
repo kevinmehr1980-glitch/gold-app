@@ -46,7 +46,7 @@ function initAbshodeMode() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
   $('set-abshode').disabled = state.S.abshodeMode === 'derived';
-  $('set-abshode').title = state.S.abshodeMode === 'derived' ? 'برای ویرایش، حالت دستی را انتخاب کنید' : 'نرخ دستی آب‌شده';
+  $('set-abshode').title = state.S.abshodeMode === 'derived' ? 'برای ویرایش، اول حالت دستی را انتخاب کنید' : 'نرخ دستی آب‌شده';
 }
 function collectSettings() {
   const next = cloneData(state.S);
@@ -55,7 +55,7 @@ function collectSettings() {
     if (!raw) { setFieldError(el, ''); return current; }
     const n = Number(unfa(raw));
     const valid = Number.isFinite(n) && n >= min && n <= max;
-    setFieldError(el, valid ? '' : 'عدد خارج از بازه مجاز است.');
+    setFieldError(el, valid ? '' : 'این عدد خیلی بزرگ یا خیلی کوچک است.');
     return valid ? n : null;
   };
   next.mazaneh = read('set-mazaneh', 1, 1e12, state.S.mazaneh);
@@ -82,7 +82,7 @@ export function initSettingsEvents() {
       renderAll();
       connectLabels();
     }
-    $('saveBtn').innerHTML = !valid ? `${ICON_WARN}<span>اعداد را بررسی کنید</span>` : saved ? `${ICON_OK}<span>ذخیره شد</span>` : `${ICON_WARN}<span>ذخیره ممکن نبود</span>`;
+    $('saveBtn').innerHTML = !valid ? `${ICON_WARN}<span>یه سری عدد درست نیست</span>` : saved ? `${ICON_OK}<span>ذخیره شد</span>` : `${ICON_WARN}<span>ذخیره نشد</span>`;
     setTimeout(() => { $('saveBtn').innerHTML = `${ICON_SAVE}<span>ذخیره تنظیمات</span>`; }, 2500);
   });
   $('set-mode').addEventListener('click', e => {

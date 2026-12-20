@@ -18,7 +18,7 @@ export function abshodeWarning(r) {
   if (state.S.abshodeMode !== 'manual' || !(r.geram24 > 0)) return '';
   const deviation = (r.abshode - r.geram24) / r.geram24 * 100;
   return Math.abs(deviation) > 10
-    ? `هشدار: نرخ آب‌شده ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بیشتر' : 'کمتر'} از گرم ۲۴ محاسباتی است؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.`
+    ? `نرخ آب‌شده ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بیشتر' : 'کمتر'} از گرم ۲۴ محاسباتی است. صفر اضافه یا اشتباه تایپی را بررسی کنید.`
     : '';
 }
 // هر نرخ دستی با گرم ۲۴ مقایسه می‌شود تا صفر اضافه بی‌سروصدا وارد محاسبه نشود.
@@ -26,7 +26,7 @@ export function mazanehWarning(r) {
   if (useLive() || !(r.abshode > 0)) return '';
   const deviation = (r.geram18 - r.abshode * 0.75) / (r.abshode * 0.75) * 100;
   return Math.abs(deviation) > 40
-    ? `هشدار: مظنه ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بالاتر' : 'پایین‌تر'} از مقداری است که نرخ آب‌شده نشان می‌دهد؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.`
+    ? `مظنه ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بالاتر' : 'پایین‌تر'} از چیزی است که از نرخ آب‌شده درمی‌آید. صفر اضافه یا اشتباه تایپی را بررسی کنید.`
     : '';
 }
 export function coinPrice(key) {
@@ -47,13 +47,13 @@ export function weightMismatch(rows) {
     const pa = coinPrice(a), pb = coinPrice(b);
     if (!(pa > 0) || !(pb > 0)) continue;
     const expected = E.COINS[a].weight / E.COINS[b].weight;
-    if (Math.abs(pa / pb - expected) / expected > 0.4) return `${E.COINS[a].title} با وزنش نسبت به ${E.COINS[b].title} نمی‌خواند`;
+    if (Math.abs(pa / pb - expected) / expected > 0.4) return `قیمت ${E.COINS[a].title} با وزنش نسبت به ${E.COINS[b].title} جور درنمی‌آید`;
   }
   return '';
 }
 export function coinWarning() {
   const bad = weightMismatch([['quarter', 'half'], ['half', 'emami'], ['emami', 'bahar']]);
-  return bad ? `هشدار: ${bad}؛ صفر اضافه یا نرخ اشتباه را بررسی کنید.` : '';
+  return bad ? `${bad}. صفر اضافه یا اشتباه تایپی را بررسی کنید.` : '';
 }
 // قیمت پیش‌فرض: امامی و بقیه از تنظیمات؛ پارسیان از گرم ۱۸ عیار
 export function defaultCoinPrice(key) {
@@ -64,11 +64,11 @@ export function defaultCoinPrice(key) {
 }
 
 export function rateCaption(rec) {
-  if (!rec) return 'نرخ در دسترس نیست';
+  if (!rec) return 'نرخی در دسترس نیست';
   return 'به‌روزرسانی ' + stampFa(rec.at);
 }
 export function manualRateCaption(label, at) {
-  return label + ' · ' + (validTime(at) == null ? 'زمان ثبت نامشخص' : 'ثبت ' + stampFa(at));
+  return label + ' · ' + (validTime(at) == null ? 'زمان ثبت مشخص نیست' : 'ثبت در ' + stampFa(at));
 }
 export function goldRateCaption() {
   return useLive() ? rateCaption({ src: state.LIVE.src, at: state.LIVE.at }) : manualRateCaption('مظنه دستی', state.S.mazanehAt);

@@ -54,12 +54,12 @@ export function initFieldErrors() {
 export function readNumber(id, min = 0, max = 1e15, required = false) {
   const el = $(id), raw = el.value.trim();
   if (!raw) {
-    setFieldError(el, required ? 'این درصد را وارد کنید؛ برای صفر، عدد ۰ بنویسید.' : '');
+    setFieldError(el, required ? 'این درصد را وارد کنید. اگر صفر است، ۰ بنویسید.' : '');
     return required ? null : 0;
   }
   const n = Number(unfa(raw));
   const valid = Number.isFinite(n) && n >= min && n <= max;
-  setFieldError(el, valid ? '' : `عددی بین ${fa(fmt(min))} و ${fa(fmt(max))} وارد کنید.`);
+  setFieldError(el, valid ? '' : `عددی بین ${fa(fmt(min))} تا ${fa(fmt(max))} وارد کنید.`);
   return valid ? n : null;
 }
 export function setInput(id, value) {

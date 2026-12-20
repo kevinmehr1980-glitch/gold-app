@@ -23,11 +23,11 @@ export function renderStatus(extra) {
     const dp = day(LIVE.at) === day(Date.now()) ? '' : new Date(LIVE.at).toLocaleDateString('fa-IR', { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ';
     text = `طلا${stale ? ' (قدیمی)' : ''}: ${dp}${timeFa(LIVE.at)}`;
   }
-  else text = 'در انتظار نرخ · دستی';
+  else text = 'هنوز نرخی نرسیده · دستی';
   if (liveError && S.auto && !extra) {
-    if (liveError === LIVE_ERROR_INVALID) text = LIVE ? 'نرخ نامعتبر · نرخ قبلی' : 'نرخ نامعتبر · نرخ دستی';
-    else if (liveError === LIVE_ERROR_NETWORK) text = LIVE ? 'خطای دریافت · نرخ قبلی' : 'خطای دریافت · نرخ دستی';
-    else text = 'دریافت شد · ذخیره نشد';
+    if (liveError === LIVE_ERROR_INVALID) text = LIVE ? 'نرخ تازه منطقی نبود · نرخ قبلی' : 'نرخ تازه منطقی نبود · نرخ دستی';
+    else if (liveError === LIVE_ERROR_NETWORK) text = LIVE ? 'نرخ تازه نیامد · نرخ قبلی' : 'نرخ تازه نیامد · نرخ دستی';
+    else text = 'نرخ رسید اما ذخیره نشد';
     b.classList.add('err'); title = liveError;
   } else b.classList.remove('err');
   b.classList.toggle('stale', !!stale && S.auto);
@@ -78,7 +78,7 @@ export function renderHero(r) {
   const delta = ok ? r.geram18 - prev.geram18 : 0;
   const chg = $('hero-change');
   if (!ok) { chg.textContent = ''; chg.className = 'hero-change'; return; }
-  if (delta === 0) { chg.textContent = 'بدون تغییر نسبت به نرخ قبلی'; chg.className = 'hero-change'; return; }
+  if (delta === 0) { chg.textContent = 'تغییری با نرخ قبلی نداشته'; chg.className = 'hero-change'; return; }
   const pct = Math.abs(delta) / prev.geram18 * 100;
   chg.textContent = (delta > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(delta)) + ' تومان (' + fmt2(pct) + '٪)';
   chg.className = 'hero-change ' + (delta > 0 ? 'pos' : 'neg');
@@ -108,7 +108,7 @@ export function renderRates() {
     const autoCoin = !bb && useLive() && key === 'emami' && state.LIVE.coinEmami != null;
     const source = bb ? rateCaption({ src: 'primary', at: state.LIVE.bbCoins.at })
       : autoCoin ? rateCaption({ src: state.LIVE.src, at: state.LIVE.coinAt })
-      : 'قیمت دستی / ذخیره‌شده';
+      : 'قیمت دستی یا ذخیره‌شده';
     wrap.insertAdjacentHTML('beforeend', `
       <div class="rate-row">
         <span class="lbl">${d.title}<small class="rate-meta">${source}${bb && bb.buy != null ? ` · خرید ${fmt(bb.buy)}` : ''}</small></span>
@@ -137,7 +137,7 @@ export function renderBuy() {
   const res = $('buy-result');
   $('b-rate-note').textContent = `مبنای محاسبه: هر گرم ${fa(p.karat)} عیار ${fmt(r.geram24 * p.karat / 24)} تومان بدون اجرت · ${goldRateCaption()}`;
   const invalid = Object.values(p).some(v => v === null);
-  if (invalid) showError(res, 'وزن و درصدها را معتبر وارد کنید؛ درصدها بین ۰ تا ۱۰۰ باشند.');
+  if (invalid) showError(res, 'وزن را درست وارد کنید و درصدها بین ۰ تا ۱۰۰ باشند.');
   else if (p.w > 0) {
     const weight = E.convertUnits({ value: p.w, from: p.unit, to: 'gram' });
     const b = E.buyGold({ weight, karat: p.karat, geram24: r.geram24,
@@ -156,13 +156,13 @@ export function renderBuy() {
 
   const budget = readNumber('b-budget', 0, 1e15);
   const bres = $('budget-result');
-  if (invalid || budget === null) showError(bres, 'بودجه و درصدهای خرید باید معتبر باشند.');
+  if (invalid || budget === null) showError(bres, 'بودجه را درست وارد کنید و درصدهای خرید هم باید درست باشند.');
   else if (budget > 0) {
     const g = E.gramsForBudget({ budget, karat: p.karat, geram24: r.geram24,
       ojratPct: p.ojratPct, soodPct: p.soodPct, taxPct: p.taxPct });
     bres.hidden = false;
     bres.innerHTML = `
-      <div class="line total"><span>تقریباً می‌خرید</span><span>${gramText(g.grams)} ${fa(p.karat)} عیار</span></div>
+      <div class="line total"><span>تقریباً این‌قدر می‌خرید</span><span>${gramText(g.grams)} ${fa(p.karat)} عیار</span></div>
       <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmt(g.perGramTotal)}</span></div>`;
   } else bres.hidden = true;
 }
@@ -177,7 +177,7 @@ export function renderSell() {
   const karat = +$('s-karat').value;
   const fee = readNumber('s-fee', 0, 100, true);
   const res = $('sell-result');
-  if (w === null || fee === null) { showError(res, 'وزن و کارمزد را معتبر وارد کنید؛ کارمزد بین ۰ تا ۱۰۰ درصد باشد.'); }
+  if (w === null || fee === null) { showError(res, 'وزن را درست وارد کنید و کارمزد بین ۰ تا ۱۰۰ باشد.'); }
   else if (w > 0) {
     const s = E.sellGold({ weight: w, karat, geram24: r.geram24, abshodeRate: r.abshode, feePct: fee });
     const pure = w * karat / 24;
@@ -187,7 +187,7 @@ export function renderSell() {
       <div class="line"><span>ارزش ذاتی طلا</span><span>${fmt(s.value)}</span></div>
       <div class="line neg"><span>اجرت صرافی (${fa(fmt2(fee))}٪)</span><span>${fmt(s.fee)}</span></div>
       <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmt(s.netPerGram)}</span></div>
-      <div class="line total"><span>پول دست شما</span><span>${fmt(s.net)} تومان</span></div>
+      <div class="line total"><span>مبلغی که دستتان می‌رسد</span><span>${fmt(s.net)} تومان</span></div>
       <div class="hint">مبنا: ${abshodeRateCaption()}</div>`;
   } else res.hidden = true;
 }

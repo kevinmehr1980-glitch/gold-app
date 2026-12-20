@@ -17,7 +17,7 @@
 <div class="intro" id="intro" role="button" tabindex="0" aria-label="ورود به طلایاب">
   <div class="intro-brand">
     <p class="intro-name">طلا<span>یاب</span></p>
-    <p class="intro-tagline">همراه دقیق بازار طلا و سکه</p>
+    <p class="intro-tagline">نرخ طلا و سکه، همیشه همراهت</p>
     <span class="intro-loader" aria-hidden="true"><i></i><i></i><i></i></span>
   </div>
 </div>
@@ -45,12 +45,12 @@
       <div class="hero-meta" id="hero-meta"></div>
     </div>
     <div class="card">
-      <h2>طلا <small>خودکار یا از مظنه دستی</small></h2>
+      <h2>طلا <small>خودکار یا دستی</small></h2>
       <div class="rate-row"><span class="lbl">مظنه (هر مثقال)<small class="rate-meta" id="r-mazaneh-meta"></small></span><span class="val" id="r-mazaneh"></span></div>
       <div class="rate-row"><span class="lbl">گرم ۲۴ عیار<small class="rate-meta" id="r-g24-meta"></small></span><span class="val" id="r-g24"></span></div>
     </div>
     <div class="card" id="fxCard" hidden>
-      <h2>ارز <small>بر حسب تومان</small></h2>
+      <h2>ارز <small>به تومان</small></h2>
       <div id="fxRates"></div>
     </div>
     <div class="card">
@@ -58,7 +58,7 @@
       <div id="coinRates"></div>
     </div>
     <div class="card">
-      <h2>سکه پارسیان <small>بر اساس گرم ۱۸ عیار</small></h2>
+      <h2>سکه پارسیان <small>بر پایه گرم ۱۸</small></h2>
       <div id="parsianRates"></div>
     </div>
     <button class="btn sec" id="refreshBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 00-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0014.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><span>به‌روزرسانی نرخ</span></button>
@@ -69,7 +69,7 @@
   <!-- ============ تب خرید طلا ============ -->
   <section class="tab-page" id="page-buy">
     <div class="card">
-      <h2>ماشین‌حساب خرید طلا (صرافی)</h2>
+      <h2>خرید طلا از صرافی</h2>
       <div class="field">
         <label>وزن</label>
         <input type="text" id="b-weight" inputmode="decimal" min="0" step="any" placeholder="مثلاً ۵٫۲۵">
@@ -102,11 +102,11 @@
       <div id="b-rate-note" class="rate-note" role="status"></div>
       <div class="result" id="buy-result" hidden></div>
       <div class="hint">
-        مالیات فقط روی (اجرت + سود) اعمال می‌شود. عرف بازار: سود فروشنده روی (ارزش طلا + اجرت) حساب می‌شود. نرخ‌ها را می‌توانید در تب «تنظیمات» عوض کنید.
+        مالیات فقط به اجرت و سود می‌خورد. فروشنده هم سودش را روی ارزش طلا به‌علاوه اجرت حساب می‌کند. نرخ‌ها را می‌شود از تب «تنظیمات» عوض کرد.
       </div>
     </div>
     <div class="card">
-      <h2>با بودجه مشخص چند گرم؟</h2>
+      <h2>با این بودجه چند گرم می‌شود خرید؟</h2>
       <div class="field">
         <label>بودجه (تومان)</label>
         <input type="text" id="b-budget" inputmode="decimal" min="0" step="any">
@@ -118,7 +118,7 @@
   <!-- ============ تب فروش آب‌شده ============ -->
   <section class="tab-page" id="page-sell">
     <div class="card">
-      <h2>فروش طلا به صرافی (آب‌شده)</h2>
+      <h2>فروش طلای آب‌شده به صرافی</h2>
       <div class="row2">
         <div class="field"><label>وزن (گرم)</label><input type="text" id="s-weight" inputmode="decimal" min="0" step="any"></div>
         <div class="field">
@@ -136,7 +136,7 @@
       <div id="s-rate-note" class="rate-note" role="status"></div>
       <div id="s-rate-warning" class="hint warning" role="alert" hidden></div>
       <div class="result" id="sell-result" hidden></div>
-      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید؛ پیش‌فرض «دستی» است و با انتخاب «محاسبه از گرم ۲۴» برابر گرم ۲۴ می‌شود.</div>
+      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید. پیش‌فرضش دستی است؛ اگر «محاسبه از گرم ۲۴» را بزنید، همان نرخ گرم ۲۴ حساب می‌شود.</div>
     </div>
   </section>
 
@@ -164,15 +164,15 @@
   <!-- ============ تب تنظیمات ============ -->
   <section class="tab-page" id="page-settings">
     <div class="card">
-      <h2>منبع نرخ</h2>
+      <h2>نحوه محاسبه نرخ‌ها</h2>
       <div class="opts" id="set-mode">
         <button type="button" class="opt" data-v="auto">خودکار (اینترنت)</button>
         <button type="button" class="opt" data-v="manual">دستی</button>
       </div>
-      <div class="hint">فقط گرم ۱۸، سکه امامی و ارزها نرخ خودکار دارند؛ باقی نرخ‌ها محاسباتی یا دستی‌اند. زمان به‌روزرسانی هر ردیف داخل همان ردیف نوشته می‌شود. اگر اینترنت نباشد، نرخ ذخیره‌شده با برچسب قدیمی یا مقادیر دستی استفاده می‌شود.</div>
+      <div class="hint">از این نرخ‌ها فقط گرم ۱۸، سکه امامی و ارزها به‌صورت خودکار به‌روز می‌شوند. بقیه یا از همین‌ها حساب می‌شوند یا دستی‌اند. ساعت به‌روزرسانی هر نرخ کنار خودش نوشته شده. بدون اینترنت، آخرین نرخ ذخیره‌شده (با برچسب قدیمی) یا نرخ دستی استفاده می‌شود.</div>
     </div>
     <div class="card">
-      <h2>نرخ‌های پایه و منبع آب‌شده</h2>
+      <h2>نرخ‌های پایه و نرخ آب‌شده</h2>
       <div class="field"><label>مظنه — هر مثقال (تومان)</label><input type="text" id="set-mazaneh" inputmode="decimal"></div>
       <div id="mazaneh-warning" class="hint warning" role="alert" hidden></div>
       <div class="field">
@@ -184,7 +184,7 @@
         <input type="text" id="set-abshode" inputmode="decimal">
       </div>
       <div id="abshode-warning" class="hint warning" role="alert" hidden></div>
-      <div class="hint">گرم ۱۸ و ۲۴ از مظنه محاسبه می‌شوند. نرخ آب‌شده پیش‌فرض دستی است؛ برای برابرکردن آن با گرم ۲۴ محاسباتی، گزینه «محاسبه از گرم ۲۴» را انتخاب کنید. زمان تغییر نرخ دستی ذخیره و در نتایج نمایش داده می‌شود.</div>
+      <div class="hint">گرم ۱۸ و ۲۴ از روی مظنه حساب می‌شوند. نرخ آب‌شده به‌صورت پیش‌فرض دستی است؛ اگر می‌خواهید با گرم ۲۴ محاسباتی یکی باشد، «محاسبه از گرم ۲۴» را انتخاب کنید. ساعت تغییر نرخ دستی ذخیره می‌شود و در نتایج دیده می‌شود.</div>
     </div>
     <div class="card">
       <h2>قیمت سکه‌های بانک مرکزی (تومان)</h2>
@@ -211,14 +211,14 @@
         <div class="field"><label for="al-coin-lo">سکه امامی: پایین‌تر از</label><input type="text" id="al-coin-lo" inputmode="decimal"></div>
       </div>
       <button class="btn sec" id="alertBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره هشدارها</span></button>
-      <div class="hint" id="alert-status" role="status">آستانه‌ها بر حسب تومان است؛ خالی‌گذاشتن یعنی بدون هشدار.</div>
+      <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند. خالی گذاشتن یعنی برای آن آستانه هشداری نمی‌خواهید.</div>
     </div>
     <button class="btn" id="saveBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره تنظیمات</span></button>
-    <button class="btn sec" id="resetBtn">بازگشت به مقادیر نمونه</button>
+    <button class="btn sec" id="resetBtn">بازگرداندن به مقادیر پیش‌فرض</button>
     <div class="card">
       <h2>درباره برنامه</h2>
       <div class="rate-row"><span class="lbl">نسخه برنامه</span><span class="val" id="app-version"></span></div>
-      <button class="btn sec" id="update-check">بررسی بروزرسانی</button>
+      <button class="btn sec" id="update-check">بررسی نسخه جدید</button>
       <div class="hint" id="update-status" role="status"></div>
     </div>
   </section>

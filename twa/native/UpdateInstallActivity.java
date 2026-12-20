@@ -44,7 +44,7 @@ public class UpdateInstallActivity extends Activity {
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             String text = status == PackageInstaller.STATUS_FAILURE_ABORTED
                     ? "نصب به‌روزرسانی لغو شد."
-                    : "نصب به‌روزرسانی ناموفق بود" + (message == null || message.isEmpty() ? "." : ": " + message);
+                    : "نصب به‌روزرسانی انجام نشد" + (message == null || message.isEmpty() ? "." : ": " + message);
             Toast.makeText(this, text, Toast.LENGTH_LONG).show();
             finish();
         }

@@ -17,9 +17,9 @@ export const LIVE_EVERY_MS = 15 * 60 * 1000;
 export const USDT_EVERY_MS = 60 * 1000; // تتر ۲۴ ساعته است؛ هر دقیقه به‌روز می‌شود
 // فایل نرخ تا این مدت پذیرفته می‌شود حتی اگر کرون GitHub دیر اجرا شده باشد (کهنگی در badge دیده می‌شود)
 export const RATES_ACCEPT_MS = 12 * 60 * 60 * 1000;
-export const LIVE_ERROR_NETWORK = 'دریافت نرخ ناموفق بود؛ نرخ ذخیره‌شده، یا در نبود آن نرخ دستی، استفاده می‌شود';
-export const LIVE_ERROR_STORAGE = 'نرخ دریافت شد، اما ذخیره آن ممکن نبود؛ پس از بستن صفحه پاک می‌شود';
-export const LIVE_ERROR_INVALID = 'نرخ دریافت‌شده معتبر نبود؛ نرخ قبلی بدون تغییر حفظ شد';
+export const LIVE_ERROR_NETWORK = 'نرخ تازه نیامد؛ نرخ ذخیره‌شده استفاده می‌شود و اگر نبود، نرخ دستی.';
+export const LIVE_ERROR_STORAGE = 'نرخ آمد اما ذخیره نشد؛ با بستن صفحه از بین می‌رود.';
+export const LIVE_ERROR_INVALID = 'نرخ تازه منطقی نبود؛ نرخ قبلی دست‌نخورده ماند.';
 
 export const DEFAULTS = {
   mazaneh: 114098000, mazanehAt: null,

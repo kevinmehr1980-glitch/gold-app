@@ -22,11 +22,11 @@ export function gramText(grams) {
     : `${nfWeight.format(grams)} گرم`;
 }
 export function timeFa(ms) {
-  return validTime(ms) == null ? 'زمان نامشخص' : new Date(ms).toLocaleTimeString('fa-IR',
+  return validTime(ms) == null ? 'زمانش معلوم نیست' : new Date(ms).toLocaleTimeString('fa-IR',
     { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
 }
 export function stampFa(ms) {
-  if (validTime(ms) == null) return 'زمان نامشخص';
+  if (validTime(ms) == null) return 'زمانش معلوم نیست';
   const day = value => new Date(value).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' });
   return day(ms) === day(Date.now()) ? timeFa(ms) : new Date(ms).toLocaleDateString('fa-IR',
     { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ' + timeFa(ms);

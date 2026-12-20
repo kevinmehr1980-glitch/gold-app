@@ -67,7 +67,7 @@ export function checkAlerts() {
       const hit = dir === 'hi' ? price >= limit : price <= limit;
       if (hit && !a.fired[id]) {
         a.fired[id] = true; changed = true;
-        const word = dir === 'hi' ? 'به بالاتر از' : 'به پایین‌تر از';
+        const word = dir === 'hi' ? 'به بالاتر از' : 'به زیر';
         notify('طلایاب: هشدار قیمت', `${item.title} ${word} ${fa(fmt(limit))} تومان رسید. قیمت فعلی: ${fa(fmt(price))} تومان`, id);
       } else if (!hit && a.fired[id]) {
         delete a.fired[id]; changed = true;
@@ -82,7 +82,7 @@ function readLimit(el) {
   if (!raw) { setFieldError(el, ''); return { ok: true, value: null }; }
   const n = Number(unfa(raw));
   const ok = Number.isFinite(n) && n >= 1 && n <= LIMIT_MAX;
-  setFieldError(el, ok ? '' : 'عدد معتبر و مثبت وارد کنید.');
+  setFieldError(el, ok ? '' : 'یه عدد مثبت درست وارد کنید.');
   return { ok, value: ok ? n : null };
 }
 
@@ -122,7 +122,7 @@ export function initAlerts() {
       next[item.key][dir] = r.value;
     }
     if (!valid) {
-      $('alertBtn').innerHTML = `${ICON_WARN}<span>اعداد را بررسی کنید</span>`;
+      $('alertBtn').innerHTML = `${ICON_WARN}<span>یه سری عدد درست نیست</span>`;
       setStatus('', true);
       return;
     }
@@ -137,11 +137,11 @@ export function initAlerts() {
     const hasAny = ITEMS.some(item => DIRS.some(dir => next[item.key][dir] != null));
     const background = ok && syncBackgroundAlerts();
     const denied = !ANDROID_APP && 'Notification' in window && Notification.permission === 'denied';
-    $('alertBtn').innerHTML = !ok ? `${ICON_WARN}<span>ذخیره ممکن نبود</span>` : `${ICON_OK}<span>ذخیره شد</span>`;
+    $('alertBtn').innerHTML = !ok ? `${ICON_WARN}<span>ذخیره نشد</span>` : `${ICON_OK}<span>ذخیره شد</span>`;
     const message = background
-      ? (hasAny ? 'هشدارها ذخیره شد؛ بررسی پس‌زمینه حدود هر ۱۵ دقیقه و بسته به وضعیت باتری انجام می‌شود.' : 'همه هشدارهای پس‌زمینه خاموش شدند.')
-      : denied ? 'اجازه اعلان در تنظیمات گوشی بسته است؛ هشدارها فقط داخل برنامه دیده می‌شوند.'
-      : useLive() ? 'هشدارها ذخیره شد. وقتی برنامه باز باشد بررسی می‌شوند.' : 'نرخ زنده فعال نیست؛ هشدارها پس از دریافت نرخ بررسی می‌شوند.';
+      ? (hasAny ? 'هشدارها ذخیره شد. در پس‌زمینه حدوداً هر ۱۵ دقیقه یک‌بار بررسی می‌شوند؛ زمان دقیقش به باتری و گوشی بستگی دارد.' : 'همه هشدارهای پس‌زمینه خاموش شدند.')
+      : denied ? 'اجازه اعلان در تنظیمات گوشی بسته است؛ هشدارها فعلاً فقط داخل خود برنامه نشان داده می‌شوند.'
+      : useLive() ? 'هشدارها ذخیره شد. فقط وقتی برنامه باز است بررسی می‌شوند.' : 'فعلاً نرخ خودکار خاموش است؛ به‌محض رسیدن نرخ، هشدارها بررسی می‌شوند.';
     setStatus(message, ok && !denied);
     setTimeout(() => { $('alertBtn').innerHTML = `${ICON_SAVE}<span>ذخیره هشدارها</span>`; }, 2500);
   });

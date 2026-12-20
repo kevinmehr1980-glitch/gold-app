@@ -51,15 +51,15 @@ export async function checkUpdate() {
     const latest = m ? Number(m[1]) : 0;
     const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
     if (latest > INSTALLED_BUILD && asset) {
-      showBanner(`نسخه ${fa(latest)} برنامه طلایاب منتشر شده است.`, 'apk', asset.browser_download_url, asset.name || '', asset.digest || '');
+      showBanner(`نسخه ${fa(latest)} طلایاب اومده.`, 'apk', asset.browser_download_url, asset.name || '', asset.digest || '');
       status.textContent = CAN_USE_NATIVE_UPDATE
-        ? `نسخه ${fa(latest)} طلایاب آماده به‌روزرسانی درون‌برنامه‌ای است.`
-        : `نسخه ${fa(latest)} طلایاب آماده دریافت است.`;
+        ? `نسخه ${fa(latest)} آماده است؛ از همین‌جا به‌روزرسانی کنید.`
+        : `نسخه ${fa(latest)} آماده دانلود است.`;
     } else {
-      status.textContent = 'نسخه شما به‌روز است.';
+      status.textContent = 'نسخه‌تان به‌روز است.';
     }
   } catch (e) {
-    status.textContent = 'بررسی بروزرسانی ممکن نبود؛ اتصال اینترنت را بررسی کنید.';
+    status.textContent = 'نتوانستیم نسخه جدید را چک کنیم؛ اتصال اینترنت را ببینید.';
   }
 }
 
@@ -68,7 +68,7 @@ function watchWebUpdate() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) showBanner('نسخه تازه برنامه آماده است.', 'web');
+    if (hadController) showBanner('نسخه تازه آمده؛ برای دیدنش بارگذاری کنید.', 'web');
   });
 }
 

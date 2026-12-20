@@ -39,7 +39,7 @@ export function initShare() {
       await navigator.clipboard.writeText(text);
       setStatus('متن نرخ‌ها کپی شد.', true);
     } catch (e) {
-      setStatus('اشتراک‌گذاری در این مرورگر ممکن نبود.', false);
+      setStatus('این مرورگر امکان اشتراک‌گذاری نداشت.', false);
     }
   });
 }

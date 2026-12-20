@@ -27,9 +27,9 @@ export function renderCoin() {
   const price = readNumber('c-price', 0, 1e12);
   const count = readNumber('c-count', 0, 1e6);
   const validCount = Number.isInteger(count) && count >= 1;
-  setFieldError($('c-count'), validCount ? '' : 'تعداد باید عدد صحیح و حداقل یک باشد.');
+  setFieldError($('c-count'), validCount ? '' : 'تعداد باید عددی صحیح و حداقل ۱ باشد.');
   const res = $('coin-result');
-  if (price === null || !validCount) { showError(res, 'قیمت و تعداد را معتبر وارد کنید؛ تعداد باید عدد صحیح و حداقل یک باشد.'); }
+  if (price === null || !validCount) { showError(res, 'قیمت را درست وارد کنید و تعداد هم باید عددی صحیح و حداقل ۱ باشد.'); }
   else if (price > 0) {
     const d = E.coinDeal({ price, count, coinKey: key, geram24: rates().geram24 });
     res.hidden = false;

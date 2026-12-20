@@ -76,7 +76,7 @@ public class UpdateActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         status = new TextView(this);
-        status.setText("در حال دریافت نسخه جدید…");
+        status.setText("در حال گرفتن نسخه جدید…");
         status.setTextColor(Color.WHITE);
         status.setTextSize(18);
         status.setGravity(Gravity.CENTER);
@@ -85,7 +85,7 @@ public class UpdateActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         retry = new Button(this);
-        retry.setText("تلاش دوباره");
+        retry.setText("دوباره امتحان کن");
         retry.setOnClickListener(v -> startDownload());
         retry.setVisibility(View.GONE);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
@@ -137,7 +137,7 @@ public class UpdateActivity extends Activity {
     private void startDownload() {
         if (downloading) return;
         if (primaryUrl.isEmpty() && mirrorUrl.isEmpty()) {
-            Toast.makeText(this, "نشانی به‌روزرسانی معتبر نیست.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "نشانی به‌روزرسانی درست نیست.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -148,7 +148,7 @@ public class UpdateActivity extends Activity {
         }
         apkFile = new File(downloads, "goldyab-update.apk");
         if (apkFile.exists() && !apkFile.delete()) {
-            showFailure("حذف فایل قدیمی به‌روزرسانی ممکن نشد.");
+            showFailure("فایل قدیمی نسخه قبل پاک نشد.");
             return;
         }
 
@@ -156,7 +156,7 @@ public class UpdateActivity extends Activity {
         browser.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         progress.setProgress(0);
-        status.setText("در حال دریافت نسخه جدید…");
+        status.setText("در حال گرفتن نسخه جدید…");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         downloading = true;
         lastError = "";
@@ -185,7 +185,7 @@ public class UpdateActivity extends Activity {
             }
         }
         lastError = errors.toString();
-        runOnUiThread(() -> showFailure("دریافت نسخه جدید ناموفق بود."));
+        runOnUiThread(() -> showFailure("نسخه جدید دانلود نشد."));
     }
 
     private void downloadFrom(String urlString) throws IOException {
@@ -217,7 +217,7 @@ public class UpdateActivity extends Activity {
                             final int shown = percent;
                             runOnUiThread(() -> {
                                 progress.setProgress(shown);
-                                status.setText("در حال دریافت نسخه جدید… " + shown + "٪");
+                                status.setText("در حال گرفتن نسخه جدید… " + shown + "٪");
                             });
                         }
                     }
@@ -260,7 +260,7 @@ public class UpdateActivity extends Activity {
     private void installApk() {
         downloading = false;
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            status.setText("برای نصب، اجازه «نصب برنامه‌های ناشناس» را فعال کنید.");
+            status.setText("برای نصب، اجازه «نصب برنامه‌های ناشناس» را روشن کنید.");
             Intent permission = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + getPackageName()));
             startActivityForResult(permission, UNKNOWN_SOURCES_REQUEST);
@@ -308,7 +308,7 @@ public class UpdateActivity extends Activity {
                     try { installer.abandonSession(sessionId); } catch (RuntimeException ignored) { }
                 }
             }
-            runOnUiThread(() -> showFailure("نصب نسخه جدید ناموفق بود."));
+            runOnUiThread(() -> showFailure("نصب نسخه جدید انجام نشد."));
         }
     }
 
@@ -328,7 +328,7 @@ public class UpdateActivity extends Activity {
         if (requestCode != UNKNOWN_SOURCES_REQUEST) return;
         if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) installApk();
         else {
-            Toast.makeText(this, "بدون این اجازه، نصب درون‌برنامه‌ای ممکن نیست.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "تا این اجازه را ندهید، نصب از داخل برنامه ممکن نیست.", Toast.LENGTH_LONG).show();
             finish();
         }
     }
@@ -337,7 +337,7 @@ public class UpdateActivity extends Activity {
         downloading = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         progress.setVisibility(View.GONE);
-        status.setText(message + "\nاتصال اینترنت را بررسی کنید یا از دکمه زیر برای دانلود در مرورگر استفاده کنید."
+        status.setText(message + "\nاینترنت را چک کنید یا با دکمه پایین، دانلود را در مرورگر باز کنید."
                 + (lastError.isEmpty() ? "" : "\n(" + lastError + ")"));
         retry.setVisibility(View.VISIBLE);
         browser.setVisibility(View.VISIBLE);
