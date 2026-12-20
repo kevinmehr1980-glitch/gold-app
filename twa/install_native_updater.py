@@ -72,6 +72,12 @@ components = """
         android:name=".PriceAlertJobService"
         android:exported="false"
         android:permission="android.permission.BIND_JOB_SERVICE" />
+    <activity
+        android:name=".UpdateInstallActivity"
+        android:excludeFromRecents="true"
+        android:exported="false"
+        android:launchMode="singleTop"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 """
 if "com.kevinmehr.goldyab.fileprovider" not in text:
     if "</application>" not in text:

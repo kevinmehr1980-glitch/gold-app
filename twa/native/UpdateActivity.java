@@ -2,10 +2,12 @@ package com.kevinmehr.goldyab;
 
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -21,14 +23,16 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
-
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
-/** دریافت APK نسخه تازه از Release رسمی و باز کردن نصاب سیستم اندروید. */
+/** دریافت APK نسخه تازه از Release رسمی، نصب با PackageInstaller و باز کردن دوباره برنامه پس از تکمیل. */
 public class UpdateActivity extends Activity {
-    private static final String APK_MIME = "application/vnd.android.package-archive";
     private static final int UNKNOWN_SOURCES_REQUEST = 81;
+    private static final String INSTALL_CALLBACK_ACTION = "com.kevinmehr.goldyab.action.INSTALL_CALLBACK";
     private File apkFile;
     private long downloadId = -1;
     private TextView status;
@@ -101,7 +105,7 @@ public class UpdateActivity extends Activity {
         DownloadManager.Request request = new DownloadManager.Request(apk);
         request.setTitle("به‌روزرسانی طلایاب");
         request.setDescription("دریافت نسخه جدید");
-        request.setMimeType(APK_MIME);
+        request.setMimeType("application/vnd.android.package-archive");
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setAllowedOverMetered(true);
         request.setAllowedOverRoaming(false);
@@ -155,12 +159,49 @@ public class UpdateActivity extends Activity {
             startActivityForResult(permission, UNKNOWN_SOURCES_REQUEST);
             return;
         }
-        Uri content = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
-        Intent install = new Intent(Intent.ACTION_VIEW);
-        install.setDataAndType(content, APK_MIME);
-        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(install);
-        finish();
+        progress.setVisibility(android.view.View.VISIBLE);
+        status.setText("در حال نصب نسخه جدید…");
+        retry.setVisibility(android.view.View.GONE);
+        // نوشتن APK در Session و commit با IntentSender به UpdateInstallActivity؛ پس از نصب موفق
+        // سیستم آن Activity را با وضعیت STATUS_SUCCESS باز می‌کند و برنامه دوباره باز می‌شود.
+        new Thread(this::commitInstallSession).start();
+    }
+
+    private void commitInstallSession() {
+        PackageInstaller installer = getPackageManager().getPackageInstaller();
+        PackageInstaller.Session session = null;
+        int sessionId = -1;
+        try {
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                    PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setSize(apkFile.length());
+            sessionId = installer.createSession(params);
+            session = installer.openSession(sessionId);
+            try (InputStream in = new FileInputStream(apkFile);
+                 OutputStream out = session.openWrite("goldyab-update.apk", 0, apkFile.length())) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                session.fsync(out);
+            }
+            Intent callback = new Intent(this, UpdateInstallActivity.class).setAction(INSTALL_CALLBACK_ACTION);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent pending = PendingIntent.getActivity(this, 0, callback, flags);
+            session.commit(pending.getIntentSender());
+            session = null;
+            runOnUiThread(() -> {
+                if (!isFinishing()) finish();
+            });
+        } catch (IOException | RuntimeException error) {
+            if (session != null) {
+                try { session.abandon(); } catch (RuntimeException ignored) { }
+                if (sessionId != -1) {
+                    try { installer.abandonSession(sessionId); } catch (RuntimeException ignored) { }
+                }
+            }
+            runOnUiThread(this::showFailure);
+        }
     }
 
     @Override
@@ -176,7 +217,7 @@ public class UpdateActivity extends Activity {
 
     private void showFailure() {
         progress.setVisibility(android.view.View.GONE);
-        status.setText("دریافت نسخه جدید ناموفق بود. اتصال اینترنت را بررسی کنید.");
+        status.setText("دریافت یا نصب نسخه جدید ناموفق بود. اتصال اینترنت را بررسی کنید.");
         retry.setVisibility(android.view.View.VISIBLE);
     }
 
