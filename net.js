@@ -1,9 +1,9 @@
 /* دریافت خودکار نرخ (بدون کلید) — مبنای اصلی: فایل نرخ GitHub Actions
-   پشتیبان‌ها: iran-market و priceto.day */
-import { POP_URL, RATES_URL, PRICETO_URL, USDT_URL, RATES_ACCEPT_MS } from './config.js';
+   پشتیبان‌ها: فید خارجی الف و ب */
+import { BACKUP_A_URL, RATES_URL, BACKUP_B_URL, USDT_URL, RATES_ACCEPT_MS } from './config.js';
 import { validNumber, validTime } from './util.js';
 
-// اولویت: فایل نرخ اصلی (تومان)؛ پشتیبان: iran-market (تومان)؛ آخر: priceto.day (ریال ÷ ۱۰)
+// اولویت: فایل نرخ اصلی (تومان)؛ پشتیبان الف (تومان)؛ آخر: پشتیبان ب (ریال ÷ ۱۰)
 export async function getJSON(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
@@ -22,10 +22,10 @@ export function unpackFx(records) {
   return { fx, fxMeta };
 }
 // نرخ ارز پشتیبان (ریال ÷ ۱۰ = تومان)
-export async function priceto(sym) {
-  const x = await getJSON(PRICETO_URL + sym).catch(() => null);
+export async function backupBQuote(sym) {
+  const x = await getJSON(BACKUP_B_URL + sym).catch(() => null);
   const value = x && x.success ? validNumber(Number(x.price) / 10, 1e3, 1e8) : null;
-  return value == null ? null : { value, src: 'priceto.day', at: validTime(Date.parse(x.time)) || Date.now() };
+  return value == null ? null : { value, src: 'backup-b', at: validTime(Date.parse(x.time)) || Date.now() };
 }
 // تتر؛ این پاسخ timestamp ندارد، پس زمان دریافت ثبت می‌شود.
 export async function usdtRate() {
@@ -53,30 +53,30 @@ export async function primaryRates() {
     gold18: val(x.gold18, 1e6, 1e9), coins };
 }
 /* ---------- خواندن پشتیبان‌ها ---------- */
-async function iranMarket() {
+async function backupA() {
   const ok = (v, lo, hi) => validNumber(v, lo, hi) != null;
-  const d = await getJSON(POP_URL);
+  const d = await getJSON(BACKUP_A_URL);
   const g = Array.isArray(d.data) && d.data.find(x => x.symbol === 'GOLD_18K_IRR');
   const c = Array.isArray(d.data) && d.data.find(x => x.symbol === 'COIN_EMAMI_IRR');
   const at = validTime(Date.parse(g && g.timestamp));
   if (!g || !ok(g.price, 1e6, 1e9) || at == null) throw new Error('فید نامعتبر');
   const pick = s => {
     const x = d.data.find(y => y.symbol === s);
-    return ok(x && x.price, 1e4, 1e7) ? { value: x.price, src: 'iran-market', at: validTime(Date.parse(x.timestamp)) } : null;
+    return ok(x && x.price, 1e4, 1e7) ? { value: x.price, src: 'backup-a', at: validTime(Date.parse(x.timestamp)) } : null;
   };
   return { geram18: g.price, at, coinEmami: ok(c && c.price, 1e7, 1e10) ? c.price : null,
-    coinAt: validTime(Date.parse(c && c.timestamp)) || at, src: 'tgju (iran-market)',
+    coinAt: validTime(Date.parse(c && c.timestamp)) || at, src: 'backup-a',
     fx: { usd: pick('USD_IRR_FREE'), eur: pick('EUR_IRR_FREE'), gbp: pick('GBP_IRR_FREE'), aed: pick('AED_IRR_FREE') } };
 }
-async function pricetoFallback() {
+async function backupB() {
   const ok = (v, lo, hi) => validNumber(v, lo, hi) != null;
-  const [g, c] = await Promise.all([getJSON(PRICETO_URL + 'gold-18k'), getJSON(PRICETO_URL + 'coin-emami').catch(() => null)]);
+  const [g, c] = await Promise.all([getJSON(BACKUP_B_URL + 'gold-18k'), getJSON(BACKUP_B_URL + 'coin-emami').catch(() => null)]);
   const at = validTime(Date.parse(g && g.time));
   if (!g || !g.success || !ok(g.price / 10, 1e6, 1e9) || at == null) throw new Error('نرخ نامعتبر');
   const coinPrice = c && c.success ? Number(c.price) / 10 : NaN;
-  const [usd, eur, aed] = await Promise.all([priceto('usd'), priceto('euro'), priceto('aed')]);
+  const [usd, eur, aed] = await Promise.all([backupBQuote('usd'), backupBQuote('euro'), backupBQuote('aed')]);
   return { geram18: g.price / 10, at, coinEmami: ok(coinPrice, 1e7, 1e10) ? coinPrice : null,
-    coinAt: validTime(Date.parse(c && c.time)) || at, src: 'priceto.day', fx: { usd, eur, aed } };
+    coinAt: validTime(Date.parse(c && c.time)) || at, src: 'backup-b', fx: { usd, eur, aed } };
 }
 
 export async function fetchLive() {
@@ -94,10 +94,10 @@ export async function fetchLive() {
     return { geram18: bb.gold18, coinEmami: bb.coins.emami ? bb.coins.emami.sell : null, coinAt: bb.at,
       ...packed, bbCoins, bbUsdBuy: bb.usdBuy, src: 'primary', at: bb.at };
   }
-  // پشتیبان: iran-market و اگر آن هم نبود priceto.day
+  // پشتیبان: فید الف و اگر آن هم نبود فید ب
   let fb = null;
-  try { fb = await iranMarket(); } catch (e) { fb = null; }
-  if (!fb) { fb = await pricetoFallback(); }
+  try { fb = await backupA(); } catch (e) { fb = null; }
+  if (!fb) { fb = await backupB(); }
   const usdt = await usdtRate();
   const fx = fb.fx || {};
   const packed = unpackFx({ usd: fx.usd || null, eur: fx.eur || null, gbp: fx.gbp || null, aed: fx.aed || null, usdt });

@@ -37,13 +37,13 @@ export function normalizeLive(data) {
   const geram18 = validNumber(data.geram18, 1e6, 1e9);
   const at = validTime(data.at);
   if (geram18 == null || at == null) return null;
-  const src = ['primary', 'tgju (iran-market)', 'priceto.day'].includes(data.src) ? data.src : 'unknown';
+  const src = ['primary', 'backup-a', 'backup-b'].includes(data.src) ? data.src : 'unknown';
   const fx = {}, fxMeta = {};
   for (const k of ['usd', 'usdt', 'eur', 'gbp', 'aed']) {
     fx[k] = validNumber(data.fx && data.fx[k], 1e3, 1e7);
     const m = data.fxMeta && data.fxMeta[k];
     fxMeta[k] = {
-      src: m && ['iran-market', 'priceto.day', 'usdt', 'primary'].includes(m.src) ? m.src : 'unknown',
+      src: m && ['backup-a', 'backup-b', 'usdt', 'primary'].includes(m.src) ? m.src : 'unknown',
       at: m ? validTime(m.at) : null,
     };
   }

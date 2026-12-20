@@ -1,4 +1,4 @@
-/* نرخ‌های مشتق، هشدارهای نرخ و برچسب منبع */
+/* نرخ‌های مشتق، هشدارهای نرخ و برچسب زمان به‌روزرسانی */
 import { state } from './config.js';
 import { validTime } from './util.js';
 import { fa, fmt2, stampFa } from './format.js';

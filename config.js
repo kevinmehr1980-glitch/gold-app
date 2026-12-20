@@ -3,10 +3,10 @@ export const LS_KEY = 'goldyab.settings.v1';
 export const LS_LIVE = 'goldyab.live.v1';
 export const LS_PREV = 'goldyab.prev18.v1'; // گرم ۱۸ در دریافت قبلی، برای درصد تغییر
 export const LS_ALERTS = 'goldyab.alerts.v1'; // آستانه‌های هشدار قیمت و وضعیت عبور
-export const POP_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
+export const BACKUP_A_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
 // نرخ‌های لحظه‌ای که GitHub Actions هر ۱۰ دقیقه در همین ریپو کامیت می‌کند
 export const RATES_URL = 'https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json';
-export const PRICETO_URL = 'https://api.priceto.day/v1/latest/irr/';
+export const BACKUP_B_URL = 'https://api.priceto.day/v1/latest/irr/';
 export const USDT_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls';
 // APP_BUILD باید با appVersionCode در twa/twa-manifest.json یکی باشد و با هر APK بالاتر برود
 export const APP_VERSION = '1.0.11';
