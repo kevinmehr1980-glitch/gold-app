@@ -1,7 +1,7 @@
 /* نرخ‌های مشتق، هشدارهای نرخ و برچسب منبع */
 import { state } from './config.js';
 import { validTime } from './util.js';
-import { fa, fmt2, sourceName, stampFa } from './format.js';
+import { fa, fmt2, stampFa } from './format.js';
 
 const E = window.GoldEngine;
 
@@ -30,13 +30,13 @@ export function mazanehWarning(r) {
     : '';
 }
 export function coinPrice(key) {
-  // مبنای اصلی bonbast برای همه سکه‌ها؛ در نبود آن امامی از TGJU و بقیه از تنظیمات
+  // مبنای اصلی برای همه سکه‌ها؛ در نبود آن امامی از پشتیبان و بقیه از تنظیمات
   const bb = useLive() && state.LIVE.bbCoins ? state.LIVE.bbCoins[key] : null;
   if (bb && bb.sell > 0) return bb.sell;
   return useLive() && key === 'emami' && state.LIVE.coinEmami ? state.LIVE.coinEmami : state.S.coins[key];
 }
-// سکه‌های bonbast (فروش/خرید)؛ مبنای اصلی همه سکه‌ها.
-export function bonbastCoin(key) {
+// سکه‌های فایل نرخ اصلی (فروش/خرید)؛ مبنای اصلی همه سکه‌ها.
+export function primaryCoin(key) {
   if (!useLive() || !state.LIVE.bbCoins) return null;
   const p = state.LIVE.bbCoins[key];
   return p && p.sell > 0 ? p : null;
@@ -65,7 +65,7 @@ export function defaultCoinPrice(key) {
 
 export function rateCaption(rec) {
   if (!rec) return 'نرخ در دسترس نیست';
-  return sourceName(rec.src) + ' · ' + stampFa(rec.at);
+  return 'به‌روزرسانی ' + stampFa(rec.at);
 }
 export function manualRateCaption(label, at) {
   return label + ' · ' + (validTime(at) == null ? 'زمان ثبت نامشخص' : 'ثبت ' + stampFa(at));

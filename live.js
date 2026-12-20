@@ -5,7 +5,7 @@ import { unfa } from './format.js';
 import { setInput } from './input.js';
 import { storageSet, normalizeLive } from './storage.js';
 import { defaultCoinPrice } from './rates.js';
-import { fetchLive, nobitexUsdt } from './net.js';
+import { fetchLive, usdtRate } from './net.js';
 import { renderAll, renderFx, renderStatus } from './render.js';
 import { checkAlerts } from './alerts.js';
 
@@ -45,7 +45,7 @@ export async function refreshUsdt() {
   if (!S.auto || state.liveBusy || state.usdtBusy || !LIVE || !LIVE.fx) return;
   state.usdtBusy = true;
   try {
-    const u = await nobitexUsdt();
+    const u = await usdtRate();
     if (!u || !state.LIVE || !state.LIVE.fx) return;
     state.LIVE.fx.usdt = u.value;
     state.LIVE.fxMeta.usdt = { src: u.src, at: u.at };

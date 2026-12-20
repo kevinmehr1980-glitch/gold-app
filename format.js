@@ -21,10 +21,6 @@ export function gramText(grams) {
     ? `${nfSmall.format(grams)} گرم (${fmt2(grams * 1000)} سوت)`
     : `${nfWeight.format(grams)} گرم`;
 }
-export function sourceName(src) {
-  return { 'tgju (iran-market)': 'TGJU / iran-market', 'iran-market': 'TGJU / iran-market',
-    'priceto.day': 'priceto.day', nobitex: 'نوبیتکس', bonbast: 'bonbast' }[src] || 'منبع قبلی (نامشخص)';
-}
 export function timeFa(ms) {
   return validTime(ms) == null ? 'زمان نامشخص' : new Date(ms).toLocaleTimeString('fa-IR',
     { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });

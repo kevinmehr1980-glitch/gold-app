@@ -1,4 +1,4 @@
-name: Fetch Bonbast
+name: به‌روزرسانی نرخ‌ها
 
 on:
   schedule:
@@ -6,14 +6,14 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/fetch-bonbast.yml'
-      - 'scripts/fetch-bonbast.mjs'
+      - '.github/workflows/update-rates.yml'
+      - 'scripts/fetch-rates.mjs'
 
 permissions:
   contents: write
 
 concurrency:
-  group: fetch-bonbast
+  group: update-rates
   cancel-in-progress: false
 
 jobs:
@@ -27,21 +27,21 @@ jobs:
         with:
           node-version: '20'
 
-      # هر ۱۰ دقیقه نرخ‌های bonbast.com (دلار آزاد، یورو، پوند، درهم، گرم ۱۸ و سکه‌ها) را
-      # با کرال سمت سرور می‌گیرد و در data/bonbast.json کامیت می‌کند تا اپ آن را از raw GitHub بخواند.
+      # هر ۱۰ دقیقه نرخ‌ها (دلار آزاد، یورو، پوند، درهم، گرم ۱۸ و سکه‌ها) را
+      # با کرال سمت سرور می‌گیرد و در data/rates.json کامیت می‌کند تا اپ آن را از raw GitHub بخواند.
       # بدون npm install: اسکریپت فقط از fetch داخلی Node استفاده می‌کند.
-      - name: Fetch bonbast prices
-        run: node scripts/fetch-bonbast.mjs
+      - name: Fetch live prices
+        run: node scripts/fetch-rates.mjs
 
-      - name: Commit data/bonbast.json
+      - name: Commit data/rates.json
         run: |
-          if git diff --quiet -- data/bonbast.json && [ -f data/bonbast.json ]; then
+          if git diff --quiet -- data/rates.json && [ -f data/rates.json ]; then
             echo "no change"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/bonbast.json
-          git commit -q -m "به‌روزرسانی نرخ‌های bonbast" || exit 0
+          git add data/rates.json
+          git commit -q -m "به‌روزرسانی نرخ‌ها" || exit 0
           git pull --rebase -q origin main || true
           git push -q origin HEAD:main

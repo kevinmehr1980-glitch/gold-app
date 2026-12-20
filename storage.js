@@ -37,17 +37,17 @@ export function normalizeLive(data) {
   const geram18 = validNumber(data.geram18, 1e6, 1e9);
   const at = validTime(data.at);
   if (geram18 == null || at == null) return null;
-  const src = ['bonbast', 'tgju (iran-market)', 'priceto.day'].includes(data.src) ? data.src : 'unknown';
+  const src = ['primary', 'tgju (iran-market)', 'priceto.day'].includes(data.src) ? data.src : 'unknown';
   const fx = {}, fxMeta = {};
   for (const k of ['usd', 'usdt', 'eur', 'gbp', 'aed']) {
     fx[k] = validNumber(data.fx && data.fx[k], 1e3, 1e7);
     const m = data.fxMeta && data.fxMeta[k];
     fxMeta[k] = {
-      src: m && ['iran-market', 'priceto.day', 'nobitex', 'bonbast'].includes(m.src) ? m.src : 'unknown',
+      src: m && ['iran-market', 'priceto.day', 'usdt', 'primary'].includes(m.src) ? m.src : 'unknown',
       at: m ? validTime(m.at) : null,
     };
   }
-  // سکه‌های bonbast (فروش/خرید)؛ فقط مقادیر معتبر نگه داشته می‌شوند
+  // سکه‌های فایل نرخ اصلی (فروش/خرید)؛ فقط مقادیر معتبر نگه داشته می‌شوند
   let bbCoins = null;
   if (data.bbCoins && typeof data.bbCoins === 'object') {
     const coins = {};
@@ -57,7 +57,7 @@ export function normalizeLive(data) {
       if (sell != null) coins[k] = { sell, buy: validNumber(p.buy, 1e6, 1e11) };
     }
     const bbAt = validTime(data.bbCoins.at);
-    if (Object.keys(coins).length && bbAt != null) bbCoins = { ...coins, src: 'bonbast', at: bbAt };
+    if (Object.keys(coins).length && bbAt != null) bbCoins = { ...coins, src: 'primary', at: bbAt };
   }
   const bbUsdBuy = validNumber(data.bbUsdBuy, 1e5, 1e7);
   return { geram18, coinEmami: validNumber(data.coinEmami, 1e7, 1e10),

@@ -1,16 +1,16 @@
 /* رندر کارت‌ها، تب خرید و تب فروش */
 import { state, LIVE_ERROR_INVALID, LIVE_ERROR_NETWORK, LS_PREV } from './config.js';
 import { $, validNumber } from './util.js';
-import { fa, fmt, fmt2, tomans, gramText, timeFa, sourceName } from './format.js';
+import { fa, fmt, fmt2, tomans, gramText, timeFa } from './format.js';
 import { readNumber, showError } from './input.js';
 import { storageGet } from './storage.js';
 import { rates, useLive, rateCaption, manualRateCaption, goldRateCaption, abshodeRateCaption,
-  abshodeWarning, mazanehWarning, coinWarning, coinPrice, bonbastCoin } from './rates.js';
+  abshodeWarning, mazanehWarning, coinWarning, coinPrice, primaryCoin } from './rates.js';
 import { renderCoin } from './coin.js';
 
 const E = window.GoldEngine;
 
-// نشان کوتاه زمان طلا؛ منبع و زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
+// نشان کوتاه زمان طلا؛ زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
 export function renderStatus(extra) {
   const { S, LIVE, liveError } = state;
   const b = $('badge');
@@ -22,7 +22,6 @@ export function renderStatus(extra) {
     const day = (ms) => new Date(ms).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' });
     const dp = day(LIVE.at) === day(Date.now()) ? '' : new Date(LIVE.at).toLocaleDateString('fa-IR', { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ';
     text = `طلا${stale ? ' (قدیمی)' : ''}: ${dp}${timeFa(LIVE.at)}`;
-    title = sourceName(LIVE.src);
   }
   else text = 'در انتظار نرخ · دستی';
   if (liveError && S.auto && !extra) {
@@ -36,7 +35,7 @@ export function renderStatus(extra) {
   b.title = [title, state.storageWarning ? 'حافظه مرورگر در دسترس نیست' : ''].filter(Boolean).join(' — ');
 }
 
-// ارز: قیمت، منبع و زمان هر ردیف مستقل نمایش داده می‌شود.
+// ارز: قیمت و زمان هر ردیف مستقل نمایش داده می‌شود.
 export function renderFx() {
   const fx = useLive() ? state.LIVE.fx : null;
   $('fxCard').hidden = !fx;
@@ -48,8 +47,8 @@ export function renderFx() {
     const row = document.createElement('div'); row.className = 'rate-row';
     const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = label;
     const meta = document.createElement('small'); meta.className = 'rate-meta'; meta.textContent = rateCaption(state.LIVE.fxMeta[key]);
-    // ستون خرید دلار bonbast (اگر نرخ دلار از bonbast آمده باشد)
-    if (key === 'usd' && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].src === 'bonbast' && state.LIVE.bbUsdBuy != null)
+    // ستون خرید دلار (اگر نرخ دلار از فایل نرخ اصلی آمده باشد)
+    if (key === 'usd' && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].src === 'primary' && state.LIVE.bbUsdBuy != null)
       meta.textContent += ` · خرید ${fmt(state.LIVE.bbUsdBuy)}`;
     lbl.append(meta);
     const val = document.createElement('span'); val.className = 'val'; val.innerHTML = fx[key] != null ? tomans(fx[key]) : '—';
@@ -104,10 +103,10 @@ export function renderRates() {
   wrap.replaceChildren();
   for (const key of Object.keys(E.COINS)) {
     const d = E.coinDeal({ price: coinPrice(key), count: 1, coinKey: key, geram24: r.geram24 });
-    const bb = bonbastCoin(key);
-    // مبنای اصلی bonbast است (همه سکه‌ها با فروش/خرید)؛ فقط اگر bonbast نبود TGJU برای امامی
+    const bb = primaryCoin(key);
+    // مبنای اصلی فایل نرخ است (همه سکه‌ها با فروش/خرید)؛ فقط اگر نبود پشتیبان برای امامی
     const autoCoin = !bb && useLive() && key === 'emami' && state.LIVE.coinEmami != null;
-    const source = bb ? rateCaption({ src: 'bonbast', at: state.LIVE.bbCoins.at })
+    const source = bb ? rateCaption({ src: 'primary', at: state.LIVE.bbCoins.at })
       : autoCoin ? rateCaption({ src: state.LIVE.src, at: state.LIVE.coinAt })
       : 'قیمت دستی / ذخیره‌شده';
     wrap.insertAdjacentHTML('beforeend', `

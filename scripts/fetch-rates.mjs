@@ -1,28 +1,28 @@
 /*
- * کرال bonbast.com سمت سرور (GitHub Actions):
+ * کرال منبع نرخ سمت سرور (GitHub Actions):
  *   1) صفحه‌ی اصلی را می‌گیرد و توکن داخل اسکریپت get_data را استخراج می‌کند
  *      (param: "<hash>,<token>,YYYY-MM-DD-HH-MM-SS")
  *   2) همان param را به POST /json می‌فرستد
- *   3) مقادیر لازم را در قالب جمع‌وجور data/bonbast.json ذخیره می‌کند
+ *   3) مقادیر لازم را در قالب جمع‌وجور data/rates.json ذخیره می‌کند
  *
- * bonbast فقط POST قبول می‌کند و CORS ندارد؛ به همین دلیل مستقیم از مرورگر/اپ
+ * این منبع فقط POST قبول می‌کند و CORS ندارد؛ به همین دلیل مستقیم از مرورگر/اپ
  * قابل خواندن نیست و این اسکریپت نقش واسطه را دارد.
  *
  * خروجی:
- *   { updatedAt, usd: {sell, buy}, eur, gbp, aed, gold18, emami: {sell, buy}, ... }
- *   عددها به تومان هستند؛ ستون 1 = فروش/ask و ستون 2 = خرید/bid در جدول bonbast.
+ *   { fetchedAt, usd: {sell, buy}, eur, gbp, aed, gold18, emami: {sell, buy}, ... }
+ *   عددها به تومان هستند؛ ستون 1 = فروش/ask و ستون 2 = خرید/bid در جدول منبع.
  */
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(ROOT, 'data/bonbast.json');
+const OUT = resolve(ROOT, 'data/rates.json');
 const HOME = 'https://www.bonbast.com/';
 const JSON_URL = 'https://www.bonbast.com/json';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
-// نگاشت نمادهای bonbast به کلیدهای اپ؛ ستون 1 = فروش، 2 = خرید
+// نگاشت نمادهای منبع به کلیدهای اپ؛ ستون 1 = فروش، 2 = خرید
 const SINGLE = { usd: 'usd1', eur: 'eur1', gbp: 'gbp1', aed: 'aed1', gold18: 'gol18', mithqal: 'mithqal', ounce: 'ounce', bitcoin: 'bitcoin' };
 const PAIRS = { usd: ['usd1', 'usd2'], eur: ['eur1', 'eur2'], gbp: ['gbp1', 'gbp2'], aed: ['aed1', 'aed2'], emami: ['emami1', 'emami12'], bahar: ['azadi1', 'azadi12'], half: ['azadi1_2', 'azadi1_22'], quarter: ['azadi1_4', 'azadi1_42'], gram: ['azadi1g', 'azadi1g2'] };
 
@@ -76,7 +76,7 @@ async function postJson(token, cookie) {
 }
 
 /** توکن را با یک تلاش دوباره می‌گیرد؛ اگر باز هم رد شد، خطا. */
-async function fetchBonbast() {
+async function fetchSource() {
   let lastErr;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -103,9 +103,8 @@ function build(data) {
     if (sell != null || buy != null) pairs[key] = { sell, buy };
   }
   const out = {
-    source: 'bonbast.com',
     fetchedAt: new Date().toISOString(),
-    // زمان اعلامی خود bonbast (ساعت شمسی/تهران) برای بررسی تازگی
+    // زمان اعلامی خود منبع (ساعت شمسی/تهران) برای بررسی تازگی
     siteTime: data.last_modified || null,
     siteTimeFa: [data.year, data.month, data.day, data.hour, data.minute, data.second].every(v => v != null)
       ? `${data.year}/${String(data.month).padStart(2, '0')}/${String(data.day).padStart(2, '0')} ${String(data.hour).padStart(2, '0')}:${String(data.minute).padStart(2, '0')}` : null,
@@ -124,11 +123,11 @@ function build(data) {
 async function main() {
   let out;
   try {
-    out = build(await fetchBonbast());
+    out = build(await fetchSource());
     // مقدارها تومان‌اند؛ بازه‌ی معقول فقط برای دور ریختن داده‌ی آشکارا خراب است.
     if (!(out.usd.sell >= 150000 && out.usd.sell <= 2000000)) throw new Error('usd out of range: ' + out.usd.sell);
   } catch (e) {
-    console.error('bonbast fetch failed:', e.message);
+    console.error('rates fetch failed:', e.message);
     // فایل قبلی معتبر می‌ماند؛ خروج غیرصفر باعث می‌شود workflow قرمز شود ولی کامیت نمی‌شود.
     process.exit(1);
   }
