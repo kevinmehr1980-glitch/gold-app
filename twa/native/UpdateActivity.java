@@ -33,13 +33,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * دریافت APK نسخه تازه از Release رسمی (یا آینه هم‌دامنه GitHub Pages) با HttpURLConnection،
+ * دریافت APK نسخه تازه از آینه GitHub Pages یا Release رسمی با HttpURLConnection،
  * نصب با PackageInstaller و باز کردن دوباره برنامه پس از تکمیل.
  */
 public class UpdateActivity extends Activity {
     private static final int UNKNOWN_SOURCES_REQUEST = 81;
     private static final String INSTALL_CALLBACK_ACTION = "com.kevinmehr.goldyab.action.INSTALL_CALLBACK";
-    private static final int TIMEOUT_MS = 20000;
+    private static final int CONNECT_TIMEOUT_MS = 15000;
+    private static final int READ_TIMEOUT_MS = 30000;
+    private static final int MAX_REDIRECTS = 6;
     private static final long MAX_APK_BYTES = 60L * 1024 * 1024;
 
     private File apkFile;
@@ -51,6 +53,7 @@ public class UpdateActivity extends Activity {
 
     private String primaryUrl = "";
     private String mirrorUrl = "";
+    private String rawMirrorUrl = "";
     private String expectedSha = "";
     private String lastError = "";
 
@@ -104,15 +107,17 @@ public class UpdateActivity extends Activity {
 
     private void readParams() {
         Uri source = getIntent() == null ? null : getIntent().getData();
-        primaryUrl = source == null ? null : safeApkUri(source.getQueryParameter("url"));
+        primaryUrl = safeApkUri(source == null ? null : source.getQueryParameter("url"));
         if (primaryUrl == null) primaryUrl = "";
-        String mirror = source == null ? null : safeApkUri(source.getQueryParameter("mirror"));
-        mirrorUrl = mirror == null ? "" : mirror;
+        mirrorUrl = safeApkUri(source == null ? null : source.getQueryParameter("mirror"));
+        if (mirrorUrl == null) mirrorUrl = "";
+        rawMirrorUrl = safeApkUri(source == null ? null : source.getQueryParameter("raw"));
+        if (rawMirrorUrl == null) rawMirrorUrl = "";
         String sha = source == null ? null : source.getQueryParameter("sha");
         expectedSha = sha == null ? "" : sha.toLowerCase().replace("sha256:", "");
     }
 
-    /** فقط APK موجود در Release رسمی طلایاب یا آینه هم‌دامنه GitHub Pages قابل دریافت است. */
+    /** فقط APK موجود در Release رسمی طلایاب یا آینه‌های همین مخزن قابل دریافت است. */
     private static String safeApkUri(String value) {
         if (value == null) return null;
         Uri uri = Uri.parse(value);
@@ -136,7 +141,7 @@ public class UpdateActivity extends Activity {
 
     private void startDownload() {
         if (downloading) return;
-        if (primaryUrl.isEmpty() && mirrorUrl.isEmpty()) {
+        if (primaryUrl.isEmpty() && mirrorUrl.isEmpty() && rawMirrorUrl.isEmpty()) {
             Toast.makeText(this, "نشانی به‌روزرسانی درست نیست.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -160,27 +165,35 @@ public class UpdateActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         downloading = true;
         lastError = "";
+        // اول آینه‌های بدون ریدایرکت (سریع‌تر و مطمئن‌تر)، بعد Release رسمی.
         final List<String> candidates = new ArrayList<>();
+        if (!mirrorUrl.isEmpty()) candidates.add(mirrorUrl);
+        if (!rawMirrorUrl.isEmpty() && !rawMirrorUrl.equals(mirrorUrl)) candidates.add(rawMirrorUrl);
         if (!primaryUrl.isEmpty()) candidates.add(primaryUrl);
-        if (!mirrorUrl.isEmpty() && !mirrorUrl.equals(primaryUrl)) candidates.add(mirrorUrl);
         new Thread(() -> downloadAll(candidates)).start();
     }
 
     private void downloadAll(List<String> candidates) {
         StringBuilder errors = new StringBuilder();
         for (String candidate : candidates) {
-            try {
-                downloadFrom(candidate);
-                runOnUiThread(this::installApk);
-                return;
-            } catch (IOException | RuntimeException failure) {
-                String message = failure.getMessage() == null
-                        ? failure.getClass().getSimpleName() : failure.getMessage();
-                if (errors.length() > 0) errors.append(" | ");
-                errors.append(message);
-                if (apkFile != null && apkFile.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    apkFile.delete();
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    downloadFrom(candidate, attempt);
+                    runOnUiThread(this::installApk);
+                    return;
+                } catch (IOException | RuntimeException failure) {
+                    String message = failure.getMessage() == null
+                            ? failure.getClass().getSimpleName() : failure.getMessage();
+                    if (attempt == 2) {
+                        String host = hostOf(candidate);
+                        if (errors.length() > 0) errors.append(" | ");
+                        errors.append(host).append(": ").append(message);
+                    }
+                    if (apkFile != null && apkFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        apkFile.delete();
+                    }
+                    pause(600);
                 }
             }
         }
@@ -188,44 +201,88 @@ public class UpdateActivity extends Activity {
         runOnUiThread(() -> showFailure("نسخه جدید دانلود نشد."));
     }
 
-    private void downloadFrom(String urlString) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
-        connection.setInstanceFollowRedirects(true);
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-        connection.setRequestProperty("Accept", "application/octet-stream");
-        connection.setRequestProperty("User-Agent", "GoldyabUpdater");
+    private static String hostOf(String url) {
         try {
-            int code = connection.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) throw new IOException("HTTP " + code);
+            return new URL(url).getHost();
+        } catch (IOException error) {
+            return "?";
+        }
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void downloadFrom(String urlString, int attempt) throws IOException {
+        final String label = attempt > 1 ? " (تلاش دوم)" : "";
+        runOnUiThread(() -> status.setText("در حال گرفتن نسخه جدید…" + label));
+        HttpURLConnection connection = null;
+        try {
+            String current = urlString;
+            for (int redirects = 0; ; redirects++) {
+                connection = (HttpURLConnection) new URL(current).openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                connection.setReadTimeout(READ_TIMEOUT_MS);
+                connection.setUseCaches(false);
+                connection.setRequestProperty("Accept", "application/octet-stream");
+                connection.setRequestProperty("Cache-Control", "no-cache");
+                connection.setRequestProperty("User-Agent", "GoldyabUpdater");
+                int code = connection.getResponseCode();
+                if (code == HttpURLConnection.HTTP_OK) {
+                    break;
+                }
+                if (code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
+                    String location = connection.getHeaderField("Location");
+                    connection.disconnect();
+                    if (location == null || location.isEmpty()) throw new IOException("ریدایرکت بدون نشانی");
+                    if (redirects >= MAX_REDIRECTS) throw new IOException("ریدایرکت بیش از حد");
+                    URL next = new URL(new URL(current), location);
+                    if (!"https".equals(next.getProtocol())) throw new IOException("نشانی ناامن");
+                    current = next.toString();
+                    continue;
+                }
+                throw new IOException("HTTP " + code);
+            }
             long total = connection.getContentLengthLong();
             if (total > MAX_APK_BYTES) throw new IOException("فایل بزرگ‌تر از حد مجاز است");
             try (InputStream in = connection.getInputStream();
                  OutputStream out = new FileOutputStream(apkFile)) {
                 byte[] buffer = new byte[64 * 1024];
                 long readTotal = 0;
-                int lastPercent = -1;
+                int lastShown = -1;
                 int read;
                 while ((read = in.read(buffer)) != -1) {
                     out.write(buffer, 0, read);
                     readTotal += read;
                     if (readTotal > MAX_APK_BYTES) throw new IOException("فایل بزرگ‌تر از حد مجاز است");
+                    int shown;
                     if (total > 0) {
-                        int percent = (int) Math.min(100, readTotal * 100 / total);
-                        if (percent != lastPercent) {
-                            lastPercent = percent;
-                            final int shown = percent;
-                            runOnUiThread(() -> {
-                                progress.setProgress(shown);
-                                status.setText("در حال گرفتن نسخه جدید… " + shown + "٪");
-                            });
-                        }
+                        shown = (int) Math.min(100, readTotal * 100 / total);
+                    } else {
+                        shown = (int) Math.min(100, readTotal * 100 / (6L * 1024 * 1024));
+                    }
+                    if (shown != lastShown && (shown - lastShown >= 2 || shown == 100)) {
+                        lastShown = shown;
+                        final int seal = shown;
+                        final long got = readTotal;
+                        runOnUiThread(() -> {
+                            progress.setProgress(seal);
+                            status.setText(total > 0
+                                    ? "در حال گرفتن نسخه جدید… " + seal + "٪"
+                                    : "در حال گرفتن نسخه جدید… " + (got / (1024 * 1024)) + " مگابایت");
+                        });
                     }
                 }
                 out.flush();
             }
         } finally {
-            connection.disconnect();
+            if (connection != null) connection.disconnect();
         }
         if (apkFile.length() < 1024 * 1024) throw new IOException("فایل دریافتی ناقص است");
         if (!isZipMagic(apkFile)) throw new IOException("فایل دریافتی APK معتبر نیست");
@@ -313,7 +370,7 @@ public class UpdateActivity extends Activity {
     }
 
     private void openInBrowser() {
-        String target = primaryUrl.isEmpty() ? mirrorUrl : primaryUrl;
+        String target = primaryUrl.isEmpty() ? (mirrorUrl.isEmpty() ? rawMirrorUrl : mirrorUrl) : primaryUrl;
         if (target.isEmpty()) return;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));

@@ -2,10 +2,12 @@
 import { APP_VERSION, APP_BUILD, RELEASE_API, UPDATE_EVERY_MS } from './config.js';
 import { $ } from './util.js';
 import { fa } from './format.js';
-import { isAndroidApp, isAndroidDevice, androidAppUrl } from './native.js';
+import { isAndroidApp, androidAppUrl } from './native.js';
 
 const IS_ANDROID_APP = isAndroidApp();
-const CAN_USE_NATIVE_UPDATE = IS_ANDROID_APP || isAndroidDevice();
+// فقط داخل پوسته اندروید به‌روزرسان native؛ در مرورگر گوشی لینک مستقیم APK داده می‌شود تا
+// نسخه‌های قدیمی که به‌روزرسانشان کار نمی‌کند وسط راه نیفتند.
+const CAN_USE_NATIVE_UPDATE = IS_ANDROID_APP;
 const launchParams = new URLSearchParams(location.search);
 // نسخه ۸ پارامتر ساخت ندارد؛ از ۹ به بعد APK مقدار واقعی خودش را در startUrl می‌دهد.
 const requestedBuild = Number(launchParams.get('native_build'));
@@ -16,12 +18,15 @@ const INSTALLED_VERSION = IS_ANDROID_APP
 
 // آینه APK روی GitHub Pages (همان دامنه وب‌اپ) برای وقتی دانلود از GitHub Releases در دسترس نیست.
 const APK_MIRROR_BASE = 'https://kevinmehr1980-glitch.github.io/gold-app/apk/';
+const APK_RAW_BASE = 'https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/apk/';
 
 // در پوسته اندروید، Activity دانلود و نصب را باز می‌کند؛ بیرون آن دانلود مستقیم باقی می‌ماند.
 export function androidUpdateUrl(apkUrl, assetName = '', sha = '') {
   const mirror = assetName ? APK_MIRROR_BASE + assetName : '';
+  const raw = assetName ? APK_RAW_BASE + assetName : '';
   const extra = {};
   if (mirror) extra.mirror = mirror;
+  if (raw) extra.raw = raw;
   if (sha) extra.sha = String(sha).replace(/^sha256:/, '');
   return androidAppUrl('update', 'url', apkUrl, apkUrl, extra);
 }
