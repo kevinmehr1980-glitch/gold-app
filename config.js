@@ -9,8 +9,8 @@ export const RATES_URL = 'https://raw.githubusercontent.com/kevinmehr1980-glitch
 export const BACKUP_B_URL = 'https://api.priceto.day/v1/latest/irr/';
 export const USDT_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls';
 // APP_BUILD باید با appVersionCode در twa/twa-manifest.json یکی باشد و با هر APK بالاتر برود
-export const APP_VERSION = '1.0.11';
-export const APP_BUILD = 11;
+export const APP_VERSION = '1.0.12';
+export const APP_BUILD = 12;
 export const RELEASE_API = 'https://api.github.com/repos/kevinmehr1980-glitch/gold-app/releases/latest';
 export const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const LIVE_EVERY_MS = 15 * 60 * 1000;
