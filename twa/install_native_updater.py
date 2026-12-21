@@ -20,6 +20,7 @@ shutil.copy2(ROOT / "native/file_paths.xml", XML_DIR / "file_paths.xml")
 
 text = MANIFEST.read_text(encoding="utf-8")
 permissions = (
+    "android.permission.INTERNET",
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
@@ -30,6 +31,10 @@ if marker not in text:
 for name in permissions:
     if name not in text:
         text = text.replace(marker, f'    <uses-permission android:name="{name}" />\n' + marker, 1)
+# Bubblewrap's generated manifest may omit INTERNET (the TWA loads in a browser process); the
+# native updater and background price alerts connect directly, so the permission must be present.
+if 'android.permission.INTERNET' not in text:
+    raise SystemExit("INTERNET permission missing from AndroidManifest.xml")
 
 components = """
     <activity
