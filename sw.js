@@ -1,13 +1,13 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v45';
-const MODULES = ['./app.js?v=23', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js', './native.js'];
-const ASSETS = ['./', './index.html', './styles.css?v=21', './engine.js?v=7', ...MODULES, './manifest.json',
+const CACHE = 'goldyab-v46';
+const MODULES = ['./app.js?v=24', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js', './native.js'];
+const ASSETS = ['./', './index.html', './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './fonts/Abar-VF.woff', './fonts/AbarFaNum-VF.woff', './fonts/AbarNoEn-VF.woff',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './data/rates.json'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './images/intro.webp', './data/rates.json'];
 
 // فایل‌های اصلی نصب را می‌سازند؛ دارایی‌های اختیاری (فونت/آیکون) تنها به بقیه‌ی نصب لطمه نزنند.
-const REQUIRED = ['./', './index.html', './styles.css?v=21', './engine.js?v=7', ...MODULES, './manifest.json'];
+const REQUIRED = ['./', './index.html', './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);

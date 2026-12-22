@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """افزودن به‌روزرسان و هشدارهای پس‌زمینه به پروژه تازه Bubblewrap."""
 from pathlib import Path
+import base64
+import re
 import shutil
 
 ROOT = Path(__file__).resolve().parent
@@ -95,6 +97,60 @@ if "com.kevinmehr.goldyab.fileprovider" not in text:
     if "</application>" not in text:
         raise SystemExit("Application closing tag not found")
     text = text.replace("</application>", components + "  </application>", 1)
+
+# صفحه راه‌انداز بومی (آیکون بزرگ) خاموش شود تا اینتروی خود برنامه بی‌درنگ دیده شود.
+RES_DIR = APP / "src/main/res"
+BLANK_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
+splash_files = sorted(RES_DIR.glob("drawable*/splash.*"))
+if not splash_files:
+    raise SystemExit("Bubblewrap splash drawable not found")
+for splash in splash_files:
+    if splash.suffix.lower() == ".png":
+        splash.write_bytes(BLANK_PNG)
+    else:
+        splash.unlink()
+        (splash.parent / "splash.png").write_bytes(BLANK_PNG)
+
+launch_theme = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/backgroundColor</item>
+    </style>
+</resources>
+"""
+launch_theme_v31 = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/backgroundColor</item>
+        <item name="android:windowSplashScreenBackground">@color/backgroundColor</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>
+"""
+(RES_DIR / "values").mkdir(parents=True, exist_ok=True)
+(RES_DIR / "values-v31").mkdir(parents=True, exist_ok=True)
+(RES_DIR / "values/goldyab_launch.xml").write_text(launch_theme, encoding="utf-8")
+(RES_DIR / "values-v31/goldyab_launch.xml").write_text(launch_theme_v31, encoding="utf-8")
+
+
+def _add_launch_theme(match):
+    tag = match.group(0)
+    if "android:theme=" in tag:
+        return tag
+    return tag[:-1] + ' android:theme="@style/Theme.GoldyabLaunch">'
+
+
+text = re.sub(
+    r"<activity\b[^>]*com\.kevinmehr\.goldyab\.LauncherActivity[^>]*>",
+    _add_launch_theme,
+    text,
+    count=1,
+)
+if 'android:theme="@style/Theme.GoldyabLaunch"' not in text:
+    raise SystemExit("Could not set launch theme on LauncherActivity")
 
 MANIFEST.write_text(text, encoding="utf-8")
 
