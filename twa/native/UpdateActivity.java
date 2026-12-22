@@ -219,7 +219,7 @@ public class UpdateActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setShape(GradientDrawable.RECTANGLE);
         drawable.setColor(fill);
-        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setCornerRadius(radiusDp * getResources().getDisplayMetrics().density);
         drawable.setStroke(dp(strokeDp), strokeColor);
         return drawable;
     }
@@ -228,7 +228,7 @@ public class UpdateActivity extends Activity {
         GradientDrawable drawable = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
         drawable.setShape(GradientDrawable.RECTANGLE);
-        drawable.setCornerRadius(dp(radiusDp));
+        drawable.setCornerRadius(radiusDp * getResources().getDisplayMetrics().density);
         return drawable;
     }
 
