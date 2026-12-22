@@ -19,6 +19,10 @@ XML_DIR.mkdir(parents=True, exist_ok=True)
 for source in (ROOT / "native").glob("*.java"):
     shutil.copy2(source, JAVA_DIR / source.name)
 shutil.copy2(ROOT / "native/file_paths.xml", XML_DIR / "file_paths.xml")
+FONTS_DIR = APP / "src/main/assets/fonts"
+FONTS_DIR.mkdir(parents=True, exist_ok=True)
+for font in (ROOT / "fonts").glob("*.ttf"):
+    shutil.copy2(font, FONTS_DIR / font.name)
 
 text = MANIFEST.read_text(encoding="utf-8")
 permissions = (
@@ -82,7 +86,7 @@ components = """
     <activity
         android:name=".UpdateInstallActivity"
         android:excludeFromRecents="true"
-        android:exported="false"
+        android:exported="true"
         android:launchMode="singleTop"
         android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     <receiver

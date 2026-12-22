@@ -2,6 +2,7 @@ package com.kevinmehr.goldyab;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +16,9 @@ import android.widget.Toast;
 public class UpdateInstallActivity extends Activity {
     static final String PREFS = "goldyab.update";
     static final String KEY_RELAUNCHED_AT = "relaunched_at";
+    static final String ACTION_RELAUNCH = "com.kevinmehr.goldyab.action.RELAUNCH";
+    static final String ACTION_OPEN = "com.kevinmehr.goldyab.action.OPEN_APP";
+    private static final long RELAUNCH_WINDOW_MS = 12000;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -31,6 +35,16 @@ public class UpdateInstallActivity extends Activity {
 
     private void handle(Intent intent) {
         if (intent == null) { finish(); return; }
+        if (ACTION_OPEN.equals(intent.getAction())) {
+            launchApp(true);
+            finish();
+            return;
+        }
+        if (ACTION_RELAUNCH.equals(intent.getAction())) {
+            launchApp(false);
+            finish();
+            return;
+        }
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = extraIntent(intent);
@@ -39,7 +53,8 @@ public class UpdateInstallActivity extends Activity {
             }
             finish();
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
-            launchApp();
+            launchApp(false);
+            finish();
         } else {
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             String text = status == PackageInstaller.STATUS_FAILURE_ABORTED
@@ -56,15 +71,40 @@ public class UpdateInstallActivity extends Activity {
         return (Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT);
     }
 
-    /** برنامه نصب‌شده (نسخه تازه) را با تسک تازه باز می‌کند. */
-    private void launchApp() {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putLong(KEY_RELAUNCHED_AT, SystemClock.elapsedRealtime()).commit();
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (launch != null) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            try { startActivity(launch); } catch (RuntimeException ignored) { }
+    /**
+     * برنامه نصب‌شده (نسخه تازه) را با تسک تازه باز می‌کند.
+     * چند مسیر (نتیجه نصب، گیرنده جایگزینی بسته و آلارم پشتیبان) ممکن است هم‌زمان اینجا برسند؛
+     * فقط اولین مسیر در بازه کوتاه باز می‌کند تا برنامه دو بار باز نشود.
+     */
+    private void launchApp(boolean force) {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        long now = SystemClock.elapsedRealtime();
+        long last = prefs.getLong(KEY_RELAUNCHED_AT, 0);
+        if (!force && last > 0 && now >= last && now - last < RELAUNCH_WINDOW_MS) return;
+        prefs.edit().putLong(KEY_RELAUNCHED_AT, now).commit();
+
+        Intent launch = buildLaunchIntent();
+        if (launch == null) return;
+        try {
+            startActivity(launch);
+        } catch (RuntimeException ignored) {
         }
-        finish();
+    }
+
+    private Intent buildLaunchIntent() {
+        Intent launch = null;
+        try {
+            launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        } catch (RuntimeException ignored) {
+        }
+        if (launch == null) {
+            launch = new Intent(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            launch.setClassName(getPackageName(), getPackageName() + ".LauncherActivity");
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return launch;
     }
 }
