@@ -115,15 +115,12 @@ for splash in splash_files:
 
 launch_theme = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">@color/backgroundColor</item>
-    </style>
+    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.Translucent.NoTitleBar" />
 </resources>
 """
 launch_theme_v31 = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">@color/backgroundColor</item>
+    <style name="Theme.GoldyabLaunch" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/backgroundColor</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
@@ -136,13 +133,17 @@ launch_theme_v31 = """<?xml version="1.0" encoding="utf-8"?>
 (RES_DIR / "values-v31/goldyab_launch.xml").write_text(launch_theme_v31, encoding="utf-8")
 
 
-launcher_index = text.find('android:name="com.kevinmehr.goldyab.LauncherActivity"')
+launcher_index = -1
+for needle in (
+    'android:name="LauncherActivity"',
+    'android:name=".LauncherActivity"',
+    'android:name="com.kevinmehr.goldyab.LauncherActivity"',
+):
+    launcher_index = text.find(needle)
+    if launcher_index != -1:
+        break
 if launcher_index == -1:
-    launcher_index = text.find('android:name=".LauncherActivity"')
-if launcher_index == -1:
-    launcher_index = text.find("LauncherActivity")
-if launcher_index == -1:
-    raise SystemExit("LauncherActivity not found in AndroidManifest.xml:\n" + text[:400])
+    raise SystemExit("LauncherActivity not found in AndroidManifest.xml")
 tag_start = text.rfind("<activity", 0, launcher_index)
 tag_end = text.find(">", launcher_index)
 if tag_start == -1 or tag_end == -1:
