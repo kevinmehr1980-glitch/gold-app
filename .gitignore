@@ -1,2 +1,5 @@
 twa/android.keystore
 twa/keystore-password.txt
+
+__pycache__/
+*.pyc
