@@ -136,19 +136,23 @@ launch_theme_v31 = """<?xml version="1.0" encoding="utf-8"?>
 (RES_DIR / "values-v31/goldyab_launch.xml").write_text(launch_theme_v31, encoding="utf-8")
 
 
-def _add_launch_theme(match):
-    tag = match.group(0)
-    if "android:theme=" in tag:
-        return tag
-    return tag[:-1] + ' android:theme="@style/Theme.GoldyabLaunch">'
-
-
-text = re.sub(
-    r"<activity\b[^>]*com\.kevinmehr\.goldyab\.LauncherActivity[^>]*>",
-    _add_launch_theme,
-    text,
-    count=1,
-)
+launcher_index = text.find('android:name="com.kevinmehr.goldyab.LauncherActivity"')
+if launcher_index == -1:
+    launcher_index = text.find('android:name=".LauncherActivity"')
+if launcher_index == -1:
+    launcher_index = text.find("LauncherActivity")
+if launcher_index == -1:
+    raise SystemExit("LauncherActivity not found in AndroidManifest.xml:\n" + text[:400])
+tag_start = text.rfind("<activity", 0, launcher_index)
+tag_end = text.find(">", launcher_index)
+if tag_start == -1 or tag_end == -1:
+    raise SystemExit("LauncherActivity tag is malformed")
+tag = text[tag_start:tag_end]
+if "android:theme=" in tag:
+    tag = re.sub(r'android:theme="[^"]*"', 'android:theme="@style/Theme.GoldyabLaunch"', tag, count=1)
+else:
+    tag = tag + '\n            android:theme="@style/Theme.GoldyabLaunch"'
+text = text[:tag_start] + tag + text[tag_end:]
 if 'android:theme="@style/Theme.GoldyabLaunch"' not in text:
     raise SystemExit("Could not set launch theme on LauncherActivity")
 
