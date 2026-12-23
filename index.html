@@ -104,7 +104,7 @@
       <div id="b-rate-note" class="rate-note" role="status"></div>
       <div class="result" id="buy-result" hidden></div>
       <div class="hint">
-        مالیات فقط به اجرت و سود می‌خورد. فروشنده هم سودش را روی ارزش طلا به‌علاوه اجرت حساب می‌کند. نرخ‌ها را می‌شود از تب «تنظیمات» عوض کرد.
+        مالیات فقط روی اجرت و سود حساب می‌شود. فروشنده هم سودش را از ارزش طلا به‌علاوه‌ی اجرت می‌گیرد. نرخ‌ها را هم از تب «تنظیمات» می‌توانید عوض کنید.
       </div>
     </div>
     <div class="card">
@@ -138,7 +138,7 @@
       <div id="s-rate-note" class="rate-note" role="status"></div>
       <div id="s-rate-warning" class="hint warning" role="alert" hidden></div>
       <div class="result" id="sell-result" hidden></div>
-      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید. پیش‌فرضش دستی است؛ اگر «محاسبه از گرم ۲۴» را بزنید، همان نرخ گرم ۲۴ حساب می‌شود.</div>
+      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید و پیش‌فرضش دستی است؛ اگر «محاسبه از گرم ۲۴» را بزنید، همان نرخ گرم ۲۴ حساب می‌شود.</div>
     </div>
   </section>
 
@@ -171,7 +171,7 @@
         <button type="button" class="opt" data-v="auto">خودکار (اینترنت)</button>
         <button type="button" class="opt" data-v="manual">دستی</button>
       </div>
-      <div class="hint">از این نرخ‌ها فقط گرم ۱۸، سکه امامی و ارزها به‌صورت خودکار به‌روز می‌شوند. بقیه یا از همین‌ها حساب می‌شوند یا دستی‌اند. ساعت به‌روزرسانی هر نرخ کنار خودش نوشته شده. بدون اینترنت، آخرین نرخ ذخیره‌شده (با برچسب قدیمی) یا نرخ دستی استفاده می‌شود.</div>
+      <div class="hint">از این نرخ‌ها فقط گرم ۱۸، سکه امامی و ارزها خودکار به‌روز می‌شوند. بقیه یا از همین‌ها حساب می‌شوند یا دستی‌اند. ساعت به‌روزرسانی هر نرخ کنار خودش نوشته شده. بدون اینترنت، برنامه آخرین نرخ ذخیره‌شده (که برچسب قدیمی دارد) یا نرخ دستی را نشان می‌دهد.</div>
     </div>
     <div class="card">
       <h2>نرخ‌های پایه و نرخ آب‌شده</h2>
@@ -186,7 +186,7 @@
         <input type="text" id="set-abshode" inputmode="decimal">
       </div>
       <div id="abshode-warning" class="hint warning" role="alert" hidden></div>
-      <div class="hint">گرم ۱۸ و ۲۴ از روی مظنه حساب می‌شوند. نرخ آب‌شده به‌صورت پیش‌فرض دستی است؛ اگر می‌خواهید با گرم ۲۴ محاسباتی یکی باشد، «محاسبه از گرم ۲۴» را انتخاب کنید. ساعت تغییر نرخ دستی ذخیره می‌شود و در نتایج دیده می‌شود.</div>
+      <div class="hint">گرم ۱۸ و ۲۴ از روی مظنه حساب می‌شوند. نرخ آب‌شده پیش‌فرض دستی است؛ اگر می‌خواهید با گرم ۲۴ محاسباتی یکی باشد، «محاسبه از گرم ۲۴» را انتخاب کنید. ساعت تغییر نرخ دستی ذخیره می‌شود و در نتیجه‌ها می‌آید.</div>
     </div>
     <div class="card">
       <h2>قیمت سکه‌های بانک مرکزی (تومان)</h2>
@@ -213,7 +213,7 @@
         <div class="field"><label for="al-coin-lo">سکه امامی: پایین‌تر از</label><input type="text" id="al-coin-lo" inputmode="decimal"></div>
       </div>
       <button class="btn sec" id="alertBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره هشدارها</span></button>
-      <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند. خالی گذاشتن یعنی برای آن آستانه هشداری نمی‌خواهید.</div>
+      <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند. اگر یک آستانه را خالی بگذارید، برای آن هشداری نمی‌گیرید.</div>
     </div>
     <button class="btn" id="saveBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره تنظیمات</span></button>
     <button class="btn sec" id="resetBtn">بازگرداندن به مقادیر پیش‌فرض</button>
@@ -235,6 +235,6 @@
 </nav>
 
 <script src="engine.js?v=7"></script>
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>

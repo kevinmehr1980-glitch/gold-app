@@ -64,7 +64,7 @@ export async function checkUpdate() {
       status.textContent = 'نسخه‌تان به‌روز است.';
     }
   } catch (e) {
-    status.textContent = 'نتوانستیم نسخه جدید را چک کنیم؛ اتصال اینترنت را ببینید.';
+    status.textContent = 'چک کردن نسخه جدید نشد؛ اتصال اینترنت را ببینید.';
   }
 }
 

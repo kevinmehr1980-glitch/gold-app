@@ -1,6 +1,6 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v46';
-const MODULES = ['./app.js?v=24', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js', './native.js'];
+const CACHE = 'goldyab-v47';
+const MODULES = ['./app.js?v=25', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js', './native.js'];
 const ASSETS = ['./', './index.html', './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './fonts/Abar-VF.woff', './fonts/AbarFaNum-VF.woff', './fonts/AbarNoEn-VF.woff',

@@ -82,7 +82,7 @@ function readLimit(el) {
   if (!raw) { setFieldError(el, ''); return { ok: true, value: null }; }
   const n = Number(unfa(raw));
   const ok = Number.isFinite(n) && n >= 1 && n <= LIMIT_MAX;
-  setFieldError(el, ok ? '' : 'یه عدد مثبت درست وارد کنید.');
+  setFieldError(el, ok ? '' : 'یک عدد مثبت وارد کنید.');
   return { ok, value: ok ? n : null };
 }
 
@@ -122,7 +122,7 @@ export function initAlerts() {
       next[item.key][dir] = r.value;
     }
     if (!valid) {
-      $('alertBtn').innerHTML = `${ICON_WARN}<span>یه سری عدد درست نیست</span>`;
+      $('alertBtn').innerHTML = `${ICON_WARN}<span>چند عدد درست نیست</span>`;
       setStatus('', true);
       return;
     }
