@@ -67,6 +67,7 @@ public class PriceAlertJobService extends JobService {
     /** @return true اگر دریافت شبکه ناموفق بوده و تلاش مجدد لازم است. */
     private boolean runAlerts() {
         try {
+            if (TrialSyncActivity.isExpired(this)) return false;
             if (!AlertSyncActivity.hasAlerts(this)) return false;
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
@@ -124,7 +125,8 @@ public class PriceAlertJobService extends JobService {
         }
         if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return;
 
-        Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse("https://kevinmehr1980-glitch.github.io/gold-app/index.html?app=android"));
+        String page = TrialSyncActivity.expiresAt(this) > 0L ? "trial.html" : "index.html";
+        Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse("https://kevinmehr1980-glitch.github.io/gold-app/" + page + "?app=android"));
         launch.setClassName(getPackageName(), "com.kevinmehr.goldyab.LauncherActivity");
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent content = PendingIntent.getActivity(this, 0, launch,

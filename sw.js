@@ -1,13 +1,14 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v48';
+const CACHE = 'goldyab-v49';
 const MODULES = ['./app.js?v=25', './config.js', './util.js', './storage.js', './format.js', './input.js', './rates.js', './net.js', './render.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './share.js', './update.js', './native.js'];
-const ASSETS = ['./', './index.html', './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json',
+const TRIAL = ['./trial.html', './trial.js?v=1', './trial-core.js', './trial.css?v=1', './trial-manifest.json'];
+const ASSETS = ['./', './index.html', ...TRIAL, './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './fonts/Abar-VF.woff', './fonts/AbarFaNum-VF.woff', './fonts/AbarNoEn-VF.woff',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './images/intro.webp', './data/rates.json'];
 
 // فایل‌های اصلی نصب را می‌سازند؛ دارایی‌های اختیاری (فونت/آیکون) تنها به بقیه‌ی نصب لطمه نزنند.
-const REQUIRED = ['./', './index.html', './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json'];
+const REQUIRED = ['./', './index.html', ...TRIAL, './styles.css?v=22', './engine.js?v=7', ...MODULES, './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
@@ -45,9 +46,10 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try { return await fetchAndCache(e.request, e, 4000); }
       catch (err) {
-        const cached = await caches.match(e.request);
+        const cached = await caches.match(e.request, { ignoreSearch: true });
         if (cached) return cached;
-        const shell = await caches.match('./index.html');
+        const isTrial = url.pathname.endsWith('/trial.html');
+        const shell = await caches.match(isTrial ? './trial.html' : './index.html');
         return shell || Response.error();
       }
     })());

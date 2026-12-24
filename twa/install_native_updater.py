@@ -79,6 +79,19 @@ components = """
             <data android:scheme="goldyab" android:host="alerts" />
         </intent-filter>
     </activity>
+    <activity
+        android:name=".TrialSyncActivity"
+        android:excludeFromRecents="true"
+        android:exported="true"
+        android:launchMode="singleTop"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="goldyab" android:host="trial" />
+        </intent-filter>
+    </activity>
     <service
         android:name=".PriceAlertJobService"
         android:exported="false"
