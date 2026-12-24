@@ -54,7 +54,7 @@ export async function checkUpdate() {
     const rel = await res.json();
     const m = /^apk-v(\d+)$/.exec(rel.tag_name || '');
     const latest = m ? Number(m[1]) : 0;
-    const asset = (rel.assets || []).find(a => /\.apk$/i.test(a.name));
+    const asset = (rel.assets || []).find(a => /^goldyab-v\d+\.apk$/i.test(a.name)); // APK آزمایشی هرگز به‌عنوان به‌روزرسانی پیشنهاد نشود
     if (latest > INSTALLED_BUILD && asset) {
       showBanner(`نسخه ${fa(latest)} طلایاب اومده.`, 'apk', asset.browser_download_url, asset.name || '', asset.digest || '');
       status.textContent = CAN_USE_NATIVE_UPDATE
@@ -80,6 +80,11 @@ function watchWebUpdate() {
 export function initUpdate() {
   $('app-version').textContent = fa(INSTALLED_VERSION);
   watchWebUpdate();
+  // تریال و نسخه کامل یک شناسه بسته دارند؛ به‌روزرسانی APK محدودیت تریال را برمی‌دارد
+  if (location.pathname.endsWith('/trial.html')) {
+    $('update-check').hidden = true;
+    return;
+  }
   $('update-check').addEventListener('click', checkUpdate);
   $('banner-close').addEventListener('click', () => { $('banner').hidden = true; });
   $('banner-reload').addEventListener('click', () => location.reload());

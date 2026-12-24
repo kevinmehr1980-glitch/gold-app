@@ -185,4 +185,17 @@ if "AlertSyncActivity.schedule(this)" not in launcher:
     launcher = launcher.replace(marker, marker + "\n        AlertSyncActivity.schedule(this);", 1)
     launcher_path.write_text(launcher, encoding="utf-8")
 
+# فقط تریال: شناسه پایدار دستگاه در # نشانی اجرا (به سرور GitHub Pages فرستاده نمی‌شود)
+launcher = launcher_path.read_text(encoding="utf-8")
+needle = "Uri uri = super.getLaunchingUrl();"
+if needle not in launcher:
+    raise SystemExit("LauncherActivity.getLaunchingUrl not found")
+launcher = launcher.replace(needle, needle + """
+        if (String.valueOf(uri.getPath()).endsWith("/trial.html")) {
+            String did = android.provider.Settings.Secure.getString(
+                    getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+            uri = uri.buildUpon().encodedFragment("did=" + did).build();
+        }""", 1)
+launcher_path.write_text(launcher, encoding="utf-8")
+
 print("Native in-app updater and background price alerts installed.")

@@ -8,6 +8,8 @@ import { isAndroidApp, androidAppUrl } from './native.js';
 const DB_NAME = 'goldyab-trial';
 const STORE = 'state';
 const IDB_KEY = 'trial';
+const SERVER = 'https://amin.ovh/goldyab/trial.php';
+const DID_KEY = 'goldyab.trial.did';
 let record = null;
 let expiresAt = 0;
 let watchdog = 0;
@@ -89,11 +91,57 @@ async function persist(rec) {
   writeIdb(rec);
 }
 
+// شناسه دستگاه را پوسته اندروید در # نشانی می‌گذارد و با حذف و نصب عوض نمی‌شود
+function deviceId() {
+  const m = /[#&]did=([0-9a-f]{8,64})/.exec(location.hash);
+  try {
+    if (m) localStorage.setItem(DID_KEY, m[1]);
+    return m ? m[1] : localStorage.getItem(DID_KEY);
+  } catch (e) { return m ? m[1] : null; }
+}
+
+async function serverRecord(id, local) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const age = local ? Math.max(0, Date.now() - local.start) : 0;
+    const res = await fetch(SERVER, { method: 'POST', body: new URLSearchParams({ id, age }), signal: ctrl.signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const elapsed = data.now - data.start;
+    if (!Number.isFinite(elapsed) || elapsed < 0) return null;
+    const now = Date.now();
+    return { v: 1, start: now - elapsed, last: now };
+  } catch (e) { return null; }
+  finally { clearTimeout(timer); }
+}
+
+function offlineScreen() {
+  const text = document.createElement('p');
+  text.textContent = 'برای فعال‌سازی نسخه آزمایشی، اینترنت را وصل کنید.';
+  const retry = document.createElement('button');
+  retry.className = 'btn';
+  retry.textContent = 'تلاش دوباره';
+  retry.onclick = () => location.reload();
+  const card = document.createElement('div');
+  card.className = 'trial-lock-card';
+  card.append(text, retry);
+  const lock = document.createElement('div');
+  lock.className = 'trial-lock';
+  lock.append(card);
+  document.body.className = 'trial-locked';
+  document.body.replaceChildren(lock);
+}
+
 async function loadRecord() {
   const fromLs = readLocal();
   const fromCookie = readCookie();
   const fromIdb = await readIdb();
-  const merged = mergeRecords([fromLs, fromCookie, fromIdb]);
+  const local = mergeRecords([fromLs, fromCookie, fromIdb]);
+  const id = deviceId();
+  const remote = id ? await serverRecord(id, local) : null;
+  if (id && !remote && !local) return null;
+  const merged = mergeRecords([local, remote]);
   if (merged) return merged;
   const now = Date.now();
   return { v: 1, start: now, last: now };
@@ -194,6 +242,10 @@ function startWatchdog() {
 
 async function boot() {
   record = await loadRecord();
+  if (!record) {
+    offlineScreen();
+    return;
+  }
   const result = evaluateTrial(record, Date.now());
   if (result.locked) {
     lockScreen(result);
