@@ -84,8 +84,10 @@
 | `.github/workflows/update-rates.yml` و `scripts/fetch-rates.mjs` | دریافت نرخ هر ۱۰ دقیقه و انتشار `data/rates.json` |
 | `data/rates.json` | آخرین نرخ‌ها (دلار فروش/خرید، یورو، پوند، درهم، گرم ۱۸، سکه‌ها) |
 | `data/history.json` | تاریخچه یک‌ساعته قیمت گرم ۱۸ عیار برای نمودار هفتگی |
-| `engine.test.js`، `finance.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs` | تست‌های موتور، فرمول‌های مستقل، مهاجرت داده و هماهنگی نسخه‌ها |
+| `engine.test.js`، `finance.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `phase3.test.mjs` | تست‌های موتور، فرمول‌های مستقل، مهاجرت داده، هماهنگی نسخه‌ها و تازگی/مقایسه/API |
 | `scripts/mk-trial.mjs` | ساخت/بررسی همگامی `trial.html` از `index.html` |
+| `scripts/compare-rates.mjs` | مقایسه موازی فایل نرخ فعلی با API نسخه‌دار |
+| `server/api/` | API نسخه‌دار PHP/MariaDB نرخ، تاریخچه و سلامت (هنوز مستقر/متصل نشده) |
 
 ## اجرای محلی و تست
 
@@ -105,10 +107,13 @@ node trial-core.test.mjs
 node upgrade.test.mjs
 node repo.test.mjs
 node finance.test.mjs
+node phase3.test.mjs
 node scripts/mk-trial.mjs --check
+# روی محیط دارای PHP:
+php server/api/tests/pure-test.php
 ```
 
-**۱۲۴ تست** برای محاسبات، فرمول‌های مستقل، مهاجرت داده‌های ذخیره‌شده، منطق تریال و هماهنگی نسخه‌ها/کش داریم؛ همین تست‌ها در GitHub Actions (`.github/workflows/test.yml`) هم اجرا می‌شوند.
+**۲۱۴ تست** برای محاسبات، فرمول‌های مستقل، مهاجرت داده‌های ذخیره‌شده، منطق تریال، هماهنگی نسخه‌ها/کش و تازگی/مقایسه موازی/API داریم؛ همین تست‌ها و lint فایل‌های PHP در GitHub Actions (`.github/workflows/test.yml`) هم اجرا می‌شوند.
 
 ## ساخت نسخه اندروید
 

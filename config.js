@@ -1,4 +1,5 @@
 /* ثابت‌ها و وضعیت مشترک اپ */
+import { FRESHNESS } from './freshness-core.js';
 export const LS_KEY = 'goldyab.settings.v1';
 export const LS_LIVE = 'goldyab.live.v1';
 export const LS_PREV = 'goldyab.prev18.v1'; // گرم ۱۸ در دریافت قبلی، برای درصد تغییر
@@ -17,10 +18,12 @@ export const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const LIVE_EVERY_MS = 15 * 60 * 1000;
 export const USDT_EVERY_MS = 60 * 1000; // تتر ۲۴ ساعته است؛ هر دقیقه به‌روز می‌شود
 // فایل نرخ تا این مدت پذیرفته می‌شود حتی اگر کرون GitHub دیر اجرا شده باشد (کهنگی در badge دیده می‌شود)
-export const RATES_ACCEPT_MS = 12 * 60 * 60 * 1000;
+export const RATES_ACCEPT_MS = FRESHNESS.RATES_ACCEPT_MS;
+export const ALERT_MAX_AGE_MS = FRESHNESS.ALERT_MAX_AGE_MS;
 export const LIVE_ERROR_NETWORK = 'نرخ تازه نیامد؛ نرخ ذخیره‌شده استفاده می‌شود و اگر نبود، نرخ دستی.';
 export const LIVE_ERROR_STORAGE = 'نرخ آمد اما ذخیره نشد؛ با بستن صفحه از بین می‌رود.';
 export const LIVE_ERROR_INVALID = 'نرخ تازه منطقی نبود؛ نرخ قبلی دست‌نخورده ماند.';
+export const LIVE_ERROR_OLDER = 'نرخ تازه از نرخ فعلی قدیمی‌تر بود؛ نرخ قبلی دست‌نخورده ماند.';
 
 export const DEFAULTS = {
   geram18: 24846000, geram18At: null,

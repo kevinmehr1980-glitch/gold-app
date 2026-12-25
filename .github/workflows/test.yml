@@ -27,3 +27,20 @@ jobs:
         run: node repo.test.mjs
       - name: Finance, rounding and dated coefficients tests
         run: node finance.test.mjs
+      - name: Phase 3 freshness, comparison and API contract tests
+        run: node phase3.test.mjs
+
+  php-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, json
+          coverage: none
+      - name: PHP lint
+        run: find server/api -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: PHP pure tests
+        run: php server/api/tests/pure-test.php

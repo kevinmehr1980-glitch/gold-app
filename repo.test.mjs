@@ -79,7 +79,13 @@ for (const file of ['twa/twa-manifest.json', 'twa/twa-manifest-trial.json']) {
 }
 
 const workflow = read('.github/workflows/test.yml');
-for (const test of ['engine.test.js', 'trial-core.test.mjs', 'upgrade.test.mjs', 'repo.test.mjs', 'finance.test.mjs']) {
+check('sw includes freshness-core.js module', MODULES.includes('./freshness-core.js'));
+check('config imports shared freshness core', /from '\.\/freshness-core\.js'/.test(read('config.js')));
+check('web network and alerts use shared freshness rules',
+  read('net.js').includes('isAcceptableTime') && read('alerts.js').includes('isAlertPriceFresh') &&
+  read('live.js').includes('shouldReplaceLive'));
+
+for (const test of ['engine.test.js', 'trial-core.test.mjs', 'upgrade.test.mjs', 'repo.test.mjs', 'finance.test.mjs', 'phase3.test.mjs', 'pure-test.php']) {
   check('CI runs ' + test, workflow.includes(test));
 }
 

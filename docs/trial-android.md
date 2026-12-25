@@ -3,8 +3,8 @@
 ## نسخه آزمایشی ۳ روزه (وب و APK)
 
 ### اجزای وب
-- `trial.html` آینه `index.html` است و تفاوت‌های عمدی آن: CSP با اجازه `https://amin.ovh`، لینک `trial-manifest.json`، لینک `trial.css?v=1`، کلاس body `loading trial-checking`، اسکریپت `trial.js?v=8` (به‌جای `app.js`).
-- `trial.js` قبل از import کردن `app.js?v=31` بررسی می‌کند که تریال منقضی نشده باشد؛ در صورت انقضا صفحه قفل `trial-lock` جایگزین body می‌شود و دیگر `app.js` بارگذاری نمی‌شود.
+- `trial.html` آینه `index.html` است و تفاوت‌های عمدی آن: CSP با اجازه `https://amin.ovh`، لینک `trial-manifest.json`، لینک `trial.css?v=1`، کلاس body `loading trial-checking`، اسکریپت `trial.js?v=9` (به‌جای `app.js`).
+- `trial.js` قبل از import کردن `app.js?v=32` بررسی می‌کند که تریال منقضی نشده باشد؛ در صورت انقضا صفحه قفل `trial-lock` جایگزین body می‌شود و دیگر `app.js` بارگذاری نمی‌شود.
 - `trial-core.js` منطق خالص دارد: `TRIAL_MS = 3 days`، `CLOCK_TOLERANCE_MS = 10min`، رکورد `{v,start,last}`، قفل در ۷۲ ساعت یا برگشت ساعت بیش از ۱۰ دقیقه، ادغام رکوردها (قدیمی‌ترین شروع و جدیدترین بازدید).
 - رکورد در سه جای مرورگر نگه داشته می‌شود: `localStorage` (`goldyab.trial.v1`)، کوکی (`goldyab_trial`، Max-Age 10 سال) و IndexedDB (`goldyab-trial`) و سپس با رکورد سرور ادغام می‌شود.
 - اگر دستگاه شناسه داشته باشد و نه سرور پاسخ دهد و نه رکورد محلی باشد، صفحه «برای فعال‌سازی ... اینترنت را وصل کنید» نمایش داده می‌شود؛ اگر رکورد محلی باشد، آفلاین ادامه می‌یابد.
@@ -31,7 +31,7 @@
 - هر دو APK از نظر اندازه یکسان ولی از نظر محتوا/هش متفاوت‌اند (SHA-256 جدا). package ID یکسان است.
 - ورک‌فلوهای `.github/workflows/build-apk.yml` و `build-trial-apk.yml` فقط `workflow_dispatch` هستند: نصب Android SDK/Java 17/Bubblewrap، آماده‌سازی keystore از Secrets (`ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD` یا bootstrap موقت)، `bubblewrap update --skipVersionUpgrade`، غیرفعال‌کردن minify، اجرای `twa/install_native_updater.py` و `bubblewrap build --skipPwaValidation`؛ خروجی به‌عنوان artifact آپلود می‌شود (انتشار Release دستی/جدا است).
 - `twa/install_native_updater.py` به Manifest مجوزهای `INTERNET`، `REQUEST_INSTALL_PACKAGES`، `POST_NOTIFICATIONS`، `RECEIVE_BOOT_COMPLETED` را اضافه می‌کند و Activityهای `UpdateActivity`، `AlertSyncActivity`، `TrialSyncActivity`، `UpdateInstallActivity`، سرویس `PriceAlertJobService` و receiver `UpdateReplacedReceiver` را تزریق می‌کند. همچنین splash بومی را خالی/شفاف می‌کند تا اینتروی وب مستقیم دیده شود و در `LauncherActivity` زمان‌بندی هشدارها و تزریق `did` تریال را اضافه می‌کند.
-- نسخه‌های فعلی کش/وب پس از فازهای ۱ و ۲: `goldyab-v56`، `app.js?v=31`، `engine.js?v=10`، `trial.js?v=8`، `styles.css?v=25`.
+- نسخه‌های فعلی کش/وب پس از فازهای ۱ تا ۳: `goldyab-v57`، `app.js?v=32`، `engine.js?v=10`، `trial.js?v=9`، `styles.css?v=25`.
 
 - `UpdateActivity`:
   - فقط URLهای `https` با دامنه‌های مجاز (GitHub Releases همین مخزن، آینه `/gold-app/apk/` روی GitHub Pages و `raw.githubusercontent.com/.../main/apk/`) را می‌پذیرد و پسوند `.apk` را الزامی می‌کند.
@@ -42,7 +42,7 @@
 
 ## هشدارهای پس‌زمینه و همگام‌سازی native
 
-- وب: `alerts.js` آستانه‌های گرم ۱۸/سکه امامی را در `localStorage` نگه می‌دارد و هنگام دریافت نرخ در حالت باز بودن بررسی می‌کند؛ اعلان با `Notification`/Service Worker در مرورگر (نیاز به اجازه) و در اپ به native واگذار می‌شود.
+- وب: `alerts.js` آستانه‌های گرم ۱۸/سکه امامی را در `localStorage` نگه می‌دارد و هنگام دریافت نرخ در حالت باز بودن فقط با قیمت معتبر و تازه‌تر از ۶۰ دقیقه (`ALERT_MAX_AGE_MS` در `freshness-core.js`) بررسی می‌کند؛ نرخ کهنه هشدار نمی‌سازد و وضعیت `fired` را پاک نمی‌کند. اعلان با `Notification`/Service Worker در مرورگر (نیاز به اجازه) و در اپ به native واگذار می‌شود.
 - اندروید: `AlertSyncActivity` تنظیمات و `fired` را از طریق `goldyab://alerts?data=...` دریافت و `PriceAlertJobService` را با `JobScheduler` زمان‌بندی می‌کند (تقریباً هر ۱۵ دقیقه و بعد از بوت). سرویس با `HttpURLConnection` نرخ می‌گیرد و اعلان می‌سازد؛ در صورت انقضای تریال (`TrialSyncActivity.isExpired`) متوقف می‌شود.
-- **ناهماهنگی مهم:** `PriceAlertJobService` هنوز نرخ را از `POP_URL` (فید پشتیبان) و در صورت خطا از `PRICETO_URL` می‌گیرد، در حالی که وب از `data/rates.json` اصلی می‌خواند؛ بنابراین ممکن است نرخ هشدار با نرخ نمایش‌داده‌شده اپ یکی نباشد. همچنین بررسی تازگی فقط `timestamp >= 2020` و `<= now + 24h` است و نرخ کهنه چندروزه را رد نمی‌کند؛ این برخلاف معیار فاز ۳/۹ است.
+- **رفع‌شده در کد فاز ۳ (نیازمند بازسازی APK):** `PriceAlertJobService` و `Freshness.java` اضافه/به‌روز شدند تا مثل وب ابتدا `data/rates.json` اصلی و سپس پشتیبان‌های الف/ب را با همان بازه‌های مجاز و قواعد تازگی بخوانند. انتخاب منبع با پنجره ۱۲ ساعته و هشدار فقط با تازگی ۶۰ دقیقه (`MAX_FUTURE_MS` = ۱۰ دقیقه) است؛ نرخ نامعتبر/کهنه نه جایگزین می‌شود و نه هشدار می‌سازد. APK منتشرشده فعلی (1.0.18/build 18) هنوز این کد را ندارد و بازسازی/انتشار APK نیازمند درخواست صریح است.
 - محدودیت‌های شناخته‌شده اندروید: زمان دقیق JobScheduler به Doze/باتری وابسته است؛ اعلان‌ها نیازمند مجوز POST_NOTIFICATIONS در اندروید ۱۳+ هستند؛ تست روی دستگاه واقعی هنوز در مخزن ثبت نشده است.

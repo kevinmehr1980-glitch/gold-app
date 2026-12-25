@@ -5,6 +5,7 @@ import { fa, fmt, unfa } from './format.js';
 import { setInput, setFieldError } from './input.js';
 import { storageGet, storageSet } from './storage.js';
 import { emptyAlerts, normalizeAlertsData } from './alerts-core.js';
+import { isAlertPriceFresh } from './freshness-core.js';
 import { useLive } from './rates.js';
 import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
 import { isAndroidApp, androidAppUrl } from './native.js';
@@ -47,7 +48,10 @@ export function checkAlerts() {
   const a = state.alerts;
   if (!a) return;
   let changed = false;
+  const now = Date.now();
   for (const item of ITEMS) {
+    // نرخ کهنه یا نامعتبر نه هشدار می‌سازد و نه وضعیت عبور قبلی را پاک می‌کند
+    if (!isAlertPriceFresh(state.LIVE, item.key, now)) continue;
     const price = item.price();
     if (!(price > 0)) continue;
     for (const dir of DIRS) {

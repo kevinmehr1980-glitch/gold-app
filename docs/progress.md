@@ -5,7 +5,8 @@
 - مبنای نقشه: نسخه `1.0.18` (build 18)
 - HEAD مخزن در شروع فاز ۰: `b754982` — کامیت ارجاعی نقشه `6738bd3` در تاریخچه فعلی یافت نشد.
 - قاعده: فقط فاز درخواستی انجام می‌شود؛ انتشار/push بدون درخواست صریح انجام نمی‌شود.
-- توجه: تغییرات فازهای ۰ تا ۲ به‌صورت محلی در مخزن هستند و هنوز push/منتشر نشده‌اند.
+- فازهای ۰ تا ۲ با کامیت `d6fd47b` روی `main` push و روی GitHub Pages بررسی شدند (`app.js?v=31`، `engine.js?v=10`، کش `goldyab-v56`).
+- تغییرات فاز ۳ به‌صورت محلی هستند و هنوز push/منتشر نشده‌اند.
 
 ## فاز ۰ — پایه‌گذاری و مستندسازی نسخه 1.0.18
 
@@ -102,11 +103,89 @@ node finance.test.mjs              # 52 passed, 0 failed
 
 ---
 
-## فازهای ۳ تا ۱۲
+## فاز ۳ — API نسخه‌دار PHP/MariaDB، تاریخچه و یکسان‌سازی تازگی (نسخه 1.3)
+
+**وضعیت:** بخش کدنویسی و تست‌های محلی انجام شد — **در انتظار تأیید** برای موارد وابسته به PHP/MariaDB واقعی، استقرار سرور و ۱۴ روز مقایسه موازی
+
+### پیش‌نیازها/مانع‌ها
+- در محیط محلی PHP، MariaDB و Docker موجود نیست؛ `php -l` محلی و تست `pure-test.php` محلی اجرا نشد (job `php-api` در CI پس از push و اجرای سرور PHP این را پوشش می‌دهد).
+- DNS/SSL عمومی تأیید شد: رکورد `A goldyab → 51.68.102.9` در Cloudflare (DNS-only) موجود است و `https://goldyab.amin.ovh/api/v1/health.php` با گواهی معتبر `200` می‌دهد.
+- cron جداگانه `ingest.php` در DirectAdmin ثبت شد (هر ۱۰ دقیقه در دقیقه‌های `2,12,22,32,42,52`، دریافت `raw.githubusercontent.com` و اجرای CLI با خروجی به `/dev/null`).
+- داده واقعی API برای مقایسه ۱۴ روزه وجود دارد و اولین روز سالم ثبت شد: **۱ روز** از ۱۴ روز پیوسته در `docs/phase-03-comparison-log.jsonl` (۱۷/۱۷ دارایی موفق)؛ هیچ داده/نتیجه ساختگی ثبت نشده و مسیر داده فعلی اپ قطع نشده است.
+
+### تغییرات
+- افزودن `docs/specs/phase-03.md` و `docs/phase-03-parallel-comparison.md`
+- سرویس API نسخه‌دار در `server/api/`:
+  - `schema.sql`: جداول MariaDB برای `rate_sources`، `assets`، `rates`، `rate_history`، `ingest_runs`، `market_holidays`، `market_status` + seed منابع و ۱۷ دارایی با واحد تومان و بازه مجاز
+  - `lib/freshness.php`: ثابت‌های تازگی (۱۲ ساعت پذیرش، ۶۰ دقیقه هشدار، ۱۰ دقیقه آینده‌مجاز)، بازه‌های ۱۷ دارایی، تبدیل زمان ISO/ms
+  - `lib/bootstrap.php`: PDO با env، CORS محدود به origin اپ، پاسخ JSON، کش `Cache-Control`/`ETag`/`304`، خطای امن، محافظ CLI/توکن
+  - `lib/market.php`: وضعیت تعطیلی تهران/جمعه/تعطیلات/بستن دستی
+  - `lib/ingest-lib.php`: آداپتور فرمت فعلی `rates.json` و فرمت canonical، اعتبارسنجی مقدار/واحد/زمان/منبع، رد نرخ نامعتبر/کهنه/قدیمی‌تر بدون دست‌زدن به مقدار قبلی، ثبت `prev_value` برای اختلاف، تاریخچه ساعتی و `ingest_runs`
+  - `migrate.php`، `ingest.php`، `market.php` (CLI مدیریت تعطیلات/بستن بازار)
+  - `v1/rates.php`، `v1/history.php`، `v1/health.php`
+  - `README.md` استقرار، envها، API، ingest، امنیت؛ `.htaccess` مسدودسازی `lib/` و `tests/`
+  - `tests/pure-test.php` تست‌های خالص PHP بدون DB (در انتظار اجرا روی محیط دارای PHP/CI)
+- یکسان‌سازی تازگی/اعتبارسنجی:
+  - `freshness-core.js` (ثابت‌ها، `RANGES`، `isAcceptableTime`، `isAlertFresh`، `shouldReplaceLive`، `isAlertPriceFresh`)
+  - `config.js` تغذیه از `freshness-core.js` + پیام `LIVE_ERROR_OLDER`
+  - `net.js` اعتبارسنجی/تازگی منبع اصلی و پشتیبان‌ها با قواعد مشترک و رد زمان‌های کهنه/آینده‌دار
+  - `live.js` رد جایگزینی نرخ فعلی با نرخ قدیمی‌تر
+  - `alerts.js` بررسی هشدار فقط با نرخ معتبر و تازه‌تر از ۶۰ دقیقه (نرخ کهنه هشدار نمی‌سازد و `fired` را پاک نمی‌کند)
+  - `twa/native/Freshness.java` و به‌روزرسانی `PriceAlertJobService.java`: خواندن منبع اصلی `data/rates.json`، سپس پشتیبان‌ها با همان قواعد/بازه‌ها و هشدار فقط با نرخ تازه؛ **APK 1.0.18 فعلی بازسازی نشده** و این تغییر فقط در کد مخزن است
+- ابزار مقایسه موازی:
+  - `scripts/compare-rates-core.mjs` و `scripts/compare-rates.mjs` (مقایسه ۱۷ دارایی، تلورانس، اختلاف زمان/منبع/واحد، JSONL و `--summary` برای روزهای پیوسته)
+  - سند `docs/phase-03-parallel-comparison.md` با تعریف روز سالم و شرط ۱۴ روز پیوسته و وضعیت ۰ روز
+- تست جدید `phase3.test.mjs` (۸۵ تست) شامل تازگی/اعتبارسنجی، هشدار نرخ کهنه، مقایسه موازی با داده ساختگی، هماهنگی ثابت‌ها/بازه‌ها بین JS/PHP/Java/schema و بررسی contract/security فایل‌های PHP
+- پشتیبانی استقرار DirectAdmin: بارگذاری خودکار فایل تنظیمات بیرون از `public_html` (`goldyab-api-config.php`)، `GOLDYAB_CONFIG_FILE`، نمونه `server/api/config.example.php` و راهنمای مراحل در `server/api/README.md` (شامل نکته DNS روی Cloudflare)
+- به‌روزرسانی CI: اجرای `phase3.test.mjs` و job جداگانه `php-api` برای `php -l` و `pure-test.php` (نیازمند push برای اجرا/تأیید)
+- نسخه‌ها: `app.js?v=32`، `trial.js?v=9`، کش `goldyab-v57`، افزودن `freshness-core.js` به `MODULES`، بازتولید `trial.html`؛ `engine.js?v=10` و `styles.css?v=25` بدون تغییر
+- به‌روزرسانی مستندات `docs/architecture.md`، `docs/rates-data-offline.md`، `docs/trial-android.md`، `docs/testing-baseline.md`، `AGENTS.md` و `README.md`
+
+### فرمان‌ها و نتیجه تست‌ها (محلی، Node)
+```bash
+node scripts/mk-trial.mjs --check  # trial.html is in sync
+node engine.test.js                # 21 passed, 0 failed
+node trial-core.test.mjs           # 19 passed, 0 failed
+node upgrade.test.mjs              # 12 passed, 0 failed
+node repo.test.mjs                 # 25 passed, 0 failed
+node finance.test.mjs              # 52 passed, 0 failed
+node phase3.test.mjs               # 85 passed, 0 failed
+```
+جمع: **۲۱۴ تست Node پاس**. تست PHP محلی اجرا نشد (PHP نصب نیست)؛ `php -l` و `php server/api/tests/pure-test.php` در CI پس از push یا روی سرور دارای PHP باید اجرا شوند.
+
+### استقرار واقعی فاز ۳ (DirectAdmin — ۲۵ دسامبر ۲۰۲۶)
+- ساب‌دامین `goldyab.amin.ovh` در DirectAdmin ساخته شد (docroot `/domains/goldyab.amin.ovh/public_html`).
+- دیتابیس `goldyab_db` با کاربر جداگانه `goldyab_db` ساخته شد؛ `schema.sql` در phpMyAdmin وارد شد و ۱۰کوئری با موفقیت اجرا و جداول/seedها ساخته شدند (این جایگزین اجرای CLI `migrate.php` بود).
+- فایل‌های `server/api/` در `public_html/api/` مستقر شدند و فایل تنظیمات بیرون از `public_html` در `/home/USER/domains/goldyab.amin.ovh/goldyab-api-config.php` قرار گرفت (رمز/توکن فقط در سرور؛ در مخزن نیست).
+- تست از طریق IP مبدأ با هدر `Host: goldyab.amin.ovh`:
+  - `/api/v1/health.php` → `200` و `{"ok":true,"apiVersion":"v1","db":"ok"}`
+  - `POST /api/ingest.php` با توکن و `data/rates.json` واقعی → `status=ok`، ۱۷ دارایی پذیرفته و ۰ رد
+  - `/api/v1/rates.php` → `gold18=24862643` و `coin_emami=253000000` با `sourceTime` مطابق `fetchedAt` و CORS برای origin اپ
+  - `/api/v1/history.php?symbol=gold18&hours=24` → یک نقطه تاریخچه
+  - `/api/lib/bootstrap.php` و `/api/tests/pure-test.php` → `403` (مسدودسازی صحیح)
+- رکورد Cloudflare `A goldyab → 51.68.102.9` (DNS-only) موجود بود/تأیید شد و `https://goldyab.amin.ovh/api/v1/health.php` با گواهی معتبر `200` می‌دهد.
+- cron جداگانه `ingest.php` در DirectAdmin ساخته شد: دقیقه‌های `2,12,22,32,42,52`، دریافت `https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json` و اجرای CLI با خروجی به `/dev/null`.
+- اولین رکورد مقایسه موازی با `compare-rates.mjs` ثبت شد: `docs/phase-03-comparison-log.jsonl`، ۱۷/۱۷ دارایی موفق، ۱ روز سالم (۲۰۲۶-۱۲-۲۵)؛ خلاصه `--summary`: `healthyDays=1`, `consecutiveHealthyDays=1`, `ready=false`.
+
+### کارهای انجام‌نشده / در انتظار تأیید
+- تأیید اولین اجرای خودکار cron (دقیقه‌های `2,12,22,32,42,52`) و ثبت روزهای سالم پیوسته تا ۱۴ روز (`ready=true`)
+- اتصال اپ وب/اندروید به API جدید و قطع مسیر قبلی (فقط پس از ۱۴ روز و تأیید صریح کاربر)
+- بازسازی APK برای اعمال `Freshness.java`/`PriceAlertJobService.java` (نیازمند درخواست صریح؛ نسخه APK تغییر نکرده)
+- push/انتشار فاز ۳ (نیازمند درخواست صریح)
+
+### ریسک‌ها
+- کد PHP در سرور با موفقیت اجرا شد، اما `php -l` و `pure-test.php` هنوز در محیط دارای PHP اجرا نشده‌اند؛ job `php-api` در CI پس از push این را انجام می‌دهد.
+- `PriceAlertJobService` جدید در APK فعلی نیست؛ تا بازسازی APK، هشدار پس‌زمینه اندروید از کد قدیمی استفاده می‌کند.
+- rate limit و احراز هویت مدیریتی API به فاز ۴/۱۱ موکول است؛ CORS/توکن ingest/مسدودسازی lib فعلاً اعمال شده است.
+- cron ingest خروجی را به `/dev/null` می‌فرستد؛ پایش موفقیت/خطا از طریق جدول `ingest_runs` در DB انجام می‌شود.
+
+---
+
+## خلاصه فازهای ۳ تا ۱۲
 
 | فاز | وضعیت | یادداشت |
 | --- | --- | --- |
-| ۳ · 1.3 | شروع نشده | نیازمند زیرساخت PHP/MariaDB و مقایسه ۱۴ روزه |
+| ۳ · 1.3 | در انتظار تأیید | کد/تست محلی آماده، API روی هاست مستقر و HTTPS/DB/ingest واقعی و cron تأیید شد؛ ۱ روز از ۱۴ روز مقایسه موازی ثبت شد و PHP lint/CI و ادامه روزها باقی است |
 | ۴ · 1.4 | شروع نشده | نیازمند سخت‌سازی به‌روزرسان و native |
 | ۵ · 1.5 | شروع نشده | نیازمند تصمیم/زیرساخت مجوز امضاشده |
 | ۶ · 1.6 | شروع نشده | تعارض با دامنه فعلی (حباب/عیارها) |
@@ -118,4 +197,5 @@ node finance.test.mjs              # 52 passed, 0 failed
 | ۱۲ · 2.0 | شروع نشده | فاز پایانی |
 
 ### قدم بعدی پیشنهادی
-- طبق گزارش فاز ۰: تصمیم درباره زیرساخت/سیاست تریال/دامنه فازهای ۶ و ۸، و در صورت تمایل شروع فاز ۴ (سخت‌سازی امنیتی بدون وابستگی به سرور) یا فاز ۳ پس از تعیین هاست و MariaDB.
+- برای بستن فاز ۳: ادامه اجرای روزانه ابزار مقایسه تا ۱۴ روز پیوسته (`ready=true`)، پایش cron/`ingest_runs` و اجرای `php -l`/CI پس از push؛ سپس تصمیم درباره اتصال اپ و قطع مسیر قبلی.
+- در صورت تمایل می‌توان بدون انتظار برای زیرساخت، فاز ۴ (سخت‌سازی امنیتی/انتشار) را شروع کرد؛ بازسازی APK برای اعمال کد جدید هشدار native نیز نیازمند درخواست صریح است.

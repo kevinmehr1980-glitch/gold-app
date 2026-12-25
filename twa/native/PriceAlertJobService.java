@@ -31,10 +31,10 @@ import java.util.regex.Pattern;
 
 /** بررسی نرخ با JobScheduler حتی پس از بسته‌شدن رابط وب برنامه. */
 public class PriceAlertJobService extends JobService {
+    private static final String RATES_URL = "https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json";
     private static final String POP_URL = "https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json";
     private static final String PRICETO_URL = "https://api.priceto.day/v1/latest/irr/";
     private static final String CHANNEL_ID = "price_alerts";
-    private static final long YEARS_2020 = 1577836800000L;
     private ExecutorService executor;
     private volatile boolean stopped;
     private JobParameters activeJob;
@@ -85,9 +85,12 @@ public class PriceAlertJobService extends JobService {
                 fired = new JSONObject();
             }
             boolean changed = false;
+            long now = System.currentTimeMillis();
             for (String item : new String[]{"gold", "coin"}) {
                 Double price = item.equals("gold") ? prices.gold : prices.coin;
-                if (price == null || !(price > 0)) continue;
+                long at = item.equals("gold") ? prices.goldAt : prices.coinAt;
+                // نرخ کهنه یا نامعتبر نه هشدار می‌سازد و نه وضعیت عبور قبلی را پاک می‌کند
+                if (price == null || !(price > 0) || !Freshness.isAlertFresh(at, now)) continue;
                 JSONObject limits = config.getJSONObject(item);
                 for (String dir : new String[]{"hi", "lo"}) {
                     String id = item + "-" + dir;
@@ -164,9 +167,41 @@ public class PriceAlertJobService extends JobService {
     private static final class Prices {
         Double gold;
         Double coin;
+        long goldAt;
+        long coinAt;
     }
 
     private static Prices fetchPrices() {
+        // ترتیب منابع مثل وب: فایل اصلی، سپس پشتیبان الف، آخر پشتیبان ب
+        Prices primary = fetchPrimaryPrices();
+        if (primary != null) return primary;
+        Prices backupA = fetchBackupA();
+        if (backupA != null) return backupA;
+        return fetchBackupB();
+    }
+
+    private static Prices fetchPrimaryPrices() {
+        try {
+            JSONObject root = new JSONObject(readJson(RATES_URL));
+            long now = System.currentTimeMillis();
+            long at = timestamp(root.optString("fetchedAt"));
+            if (!Freshness.isAcceptableTime(at, now)) return null;
+            double gold = number(root, "gold18", Freshness.GOLD18_MIN, Freshness.GOLD18_MAX);
+            if (!finite(gold)) return null;
+            Prices prices = new Prices();
+            prices.gold = gold;
+            prices.goldAt = at;
+            JSONObject emami = root.optJSONObject("emami");
+            double coin = number(emami, "sell", Freshness.COIN_MIN, Freshness.COIN_MAX);
+            prices.coin = finite(coin) ? coin : null;
+            prices.coinAt = at;
+            return prices;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static Prices fetchBackupA() {
         try {
             JSONObject root = new JSONObject(readJson(POP_URL));
             JSONArray data = root.getJSONArray("data");
@@ -178,35 +213,46 @@ public class PriceAlertJobService extends JobService {
                 if (symbol.equals("GOLD_18K_IRR")) goldRecord = record;
                 else if (symbol.equals("COIN_EMAMI_IRR")) coinRecord = record;
             }
-            double gold = number(goldRecord, "price", 1e6, 1e9);
-            if (!finite(gold)) throw new Exception("invalid gold price");
+            long now = System.currentTimeMillis();
+            double gold = number(goldRecord, "price", Freshness.GOLD18_MIN, Freshness.GOLD18_MAX);
             long at = timestamp(goldRecord == null ? null : goldRecord.optString("timestamp"));
-            if (at < YEARS_2020 || at > System.currentTimeMillis() + 86400000L) throw new Exception("stale timestamp");
+            if (!finite(gold) || !Freshness.isAcceptableTime(at, now)) return null;
             Prices prices = new Prices();
             prices.gold = gold;
-            double coin = number(coinRecord, "price", 1e7, 1e10);
+            prices.goldAt = at;
+            double coin = number(coinRecord, "price", Freshness.COIN_MIN, Freshness.COIN_MAX);
+            long coinAt = timestamp(coinRecord == null ? null : coinRecord.optString("timestamp"));
             prices.coin = finite(coin) ? coin : null;
+            prices.coinAt = coinAt > 0 ? coinAt : at;
             return prices;
         } catch (Exception ignored) {
-            return fetchBackupPrices();
+            return null;
         }
     }
 
-    private static Prices fetchBackupPrices() {
+    private static Prices fetchBackupB() {
         try {
+            long now = System.currentTimeMillis();
             JSONObject goldRecord = new JSONObject(readJson(PRICETO_URL + "gold-18k"));
             if (!goldRecord.optBoolean("success", false)) return null;
-            double gold = number(goldRecord, "price", 1e7, 1e10) / 10;
-            if (!finite(gold) || gold < 1e6 || gold > 1e9) return null;
+            double goldRial = number(goldRecord, "price", 1e7, 1e10);
+            if (!finite(goldRial)) return null;
+            double gold = goldRial / 10;
             long at = timestamp(goldRecord.optString("time"));
-            if (at < YEARS_2020 || at > System.currentTimeMillis() + 86400000L) return null;
+            if (!Freshness.validNumber(gold, Freshness.GOLD18_MIN, Freshness.GOLD18_MAX)
+                    || !Freshness.isAcceptableTime(at, now)) return null;
             Prices prices = new Prices();
             prices.gold = gold;
+            prices.goldAt = at;
             try {
                 JSONObject coinRecord = new JSONObject(readJson(PRICETO_URL + "coin-emami"));
-                double coinRial = number(coinRecord, "price", 1e8, 1e11);
-                double coin = coinRial / 10;
-                prices.coin = coinRecord.optBoolean("success", false) && coin >= 1e7 && coin <= 1e10 ? coin : null;
+                if (coinRecord.optBoolean("success", false)) {
+                    double coinRial = number(coinRecord, "price", 1e8, 1e11);
+                    double coin = coinRial / 10;
+                    long coinAt = timestamp(coinRecord.optString("time"));
+                    prices.coin = Freshness.validNumber(coin, Freshness.COIN_MIN, Freshness.COIN_MAX) ? coin : null;
+                    prices.coinAt = coinAt > 0 ? coinAt : at;
+                }
             } catch (Exception ignored) { }
             return prices;
         } catch (Exception error) {
@@ -221,7 +267,7 @@ public class PriceAlertJobService extends JobService {
     private static double number(JSONObject record, String key, double min, double max) {
         if (record == null) return Double.NaN;
         double value = record.optDouble(key, Double.NaN);
-        return finite(value) && value >= min && value <= max ? value : Double.NaN;
+        return Freshness.validNumber(value, min, max) ? value : Double.NaN;
     }
 
     private static String readJson(String address) throws Exception {

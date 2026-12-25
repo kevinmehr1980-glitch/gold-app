@@ -5,7 +5,10 @@ const load = async p => {
   const code = readFileSync(new URL(p, import.meta.url), 'utf8');
   return import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 };
-const config = await load('./config.js');
+const freshnessUrl = 'data:text/javascript;base64,' + Buffer.from(readFileSync(new URL('./freshness-core.js', import.meta.url), 'utf8')).toString('base64');
+const configCode = readFileSync(new URL('./config.js', import.meta.url), 'utf8')
+  .replace("from './freshness-core.js'", "from '" + freshnessUrl + "'");
+const config = await import('data:text/javascript;base64,' + Buffer.from(configCode).toString('base64'));
 const { normalizeSettings, normalizeLive, validTime } = await load('./storage-core.js');
 const { normalizeAlertsData } = await load('./alerts-core.js');
 

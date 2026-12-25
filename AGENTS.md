@@ -26,7 +26,8 @@
 - `trial.html` باید آینه `index.html` باشد و فقط تفاوت‌های عمدی تریال (CSP، manifest، trial.css، کلاس body و اسکریپت trial.js) را داشته باشد. ژنراتور آن `scripts/mk-trial.mjs` است؛ پس از تغییر `index.html` یا نسخه‌ها `node scripts/mk-trial.mjs` را اجرا و با `node scripts/mk-trial.mjs --check` تأیید کنید.
 - `sw.js` باید کلیدهای نسخه‌دار `REQUIRED` و `ASSETS` را هم‌زمان با `index.html` و فایل‌های واقعی به‌روز نگه دارد؛ `repo.test.mjs` این هماهنگی را در CI بررسی می‌کند.
 - APK کامل و تریال هر دو یک package ID دارند (`com.kevinmehr.goldyab`) و APK کامل عمومی است؛ این موضوع در ریسک‌های تریال ثبت شده است.
-- تست‌های فعلی (۱۲۰+ تست، بدون وابستگی npm): `engine.test.js` (۲۱)، `trial-core.test.mjs` (۱۹)، `upgrade.test.mjs` (۱۲)، `repo.test.mjs` (۲۰)، `finance.test.mjs` (۵۲)؛ CI در `.github/workflows/test.yml` آن‌ها را اجرا می‌کند. تست مرورگری/اندروید در CI فعلاً وجود ندارد.
+- تست‌های فعلی (۲۱۴ تست، بدون وابستگی npm): `engine.test.js` (۲۱)، `trial-core.test.mjs` (۱۹)، `upgrade.test.mjs` (۱۲)، `repo.test.mjs` (۲۵)، `finance.test.mjs` (۵۲)، `phase3.test.mjs` (۸۵)؛ CI در `.github/workflows/test.yml` آن‌ها را اجرا می‌کند. job `php-api` هم `php -l` و `server/api/tests/pure-test.php` را اجرا می‌کند. تست مرورگری/اندروید در CI فعلاً وجود ندارد.
+- قواعد تازگی/اعتبارسنجی در `freshness-core.js` (JS)، `server/api/lib/freshness.php` و `server/api/schema.sql` و `twa/native/Freshness.java` آینه‌اند؛ هر تغییر را در همه جا و `phase3.test.mjs` هماهنگ کنید. API نسخه‌دار در `server/api/` است ولی اپ هنوز به آن وصل نشده؛ قطع مسیر قبلی فقط پس از ۱۴ روز مقایسه موازی (`docs/phase-03-parallel-comparison.md`) و تأیید صریح کاربر مجاز است.
 - ضرایب موتور در `COEFFICIENT_VERSIONS` تاریخ‌دار هستند؛ برای تغییر ضرایب نسخه جدید با `effectiveFrom` اضافه کنید و نسخه‌های قبلی را دست‌نخورده نگه دارید (`docs/formulas.md`).
 - منطق خالص قابل تست در `storage-core.js`، `alerts-core.js`، `format-core.js` و `engine.js` نگه داشته می‌شود؛ منطق DOM/مرورگر در ماژول‌های اصلی بماند.
 - نوشتن فایل‌های متنی با UTF-8 بدون BOM.
@@ -37,6 +38,9 @@
 - `GOLD-PLAN.md` — نقشه فازها (کپی فایل تحویلی کاربر)
 - `docs/progress.md` — گزارش پیشرفت فازها
 - `docs/specs/phase-00.md` — مشخصات و معیار پذیرش فاز ۰
+- `docs/specs/phase-01.md`، `docs/specs/phase-02.md`، `docs/specs/phase-03.md` — مشخصات فازهای ۱ تا ۳
+- `docs/phase-03-parallel-comparison.md` — روش و وضعیت مقایسه موازی ۱۴ روزه
+- `server/api/README.md` — مستندات API نسخه‌دار PHP/MariaDB
 - `docs/architecture.md` — قابلیت‌ها، ماژول‌ها و معماری
 - `docs/formulas.md` — فرمول‌ها، ضرایب و گرد کردن
 - `docs/rates-data-offline.md` — منابع نرخ، داده، ذخیره‌سازی و آفلاین

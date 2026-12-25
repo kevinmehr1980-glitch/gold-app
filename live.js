@@ -1,5 +1,6 @@
 /* چرخه‌ی دریافت نرخ زنده و تتر */
-import { state, LS_LIVE, LS_PREV, LIVE_ERROR_NETWORK, LIVE_ERROR_STORAGE, LIVE_ERROR_INVALID, LIVE_EVERY_MS, USDT_EVERY_MS } from './config.js';
+import { state, LS_LIVE, LS_PREV, LIVE_ERROR_NETWORK, LIVE_ERROR_STORAGE, LIVE_ERROR_INVALID, LIVE_ERROR_OLDER, LIVE_EVERY_MS, USDT_EVERY_MS } from './config.js';
+import { shouldReplaceLive } from './freshness-core.js';
 import { $ } from './util.js';
 import { unfa } from './format.js';
 import { setInput } from './input.js';
@@ -27,6 +28,7 @@ export async function refreshLive() {
     const d = await fetchLive();
     const fresh = normalizeLive(d);
     if (!fresh) throw new Error('invalid-live-data');
+    if (!shouldReplaceLive(state.LIVE, fresh)) throw new Error('older-live-data');
     // تا تأیید کامل نرخ تازه، هیچ تغییری در LIVE فعلی ایجاد نمی‌شود.
     const prevG18 = state.LIVE ? state.LIVE.geram18 : null; // نرخ دریافت قبلی؛ حتی اگر تغییری نکرده باشد
     withCoinDefault(() => { state.LIVE = fresh; });
@@ -35,7 +37,8 @@ export async function refreshLive() {
     state.liveError = saved ? '' : LIVE_ERROR_STORAGE;
     checkAlerts();
   } catch (e) {
-    state.liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID : LIVE_ERROR_NETWORK;
+    state.liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID
+      : e && e.message === 'older-live-data' ? LIVE_ERROR_OLDER : LIVE_ERROR_NETWORK;
   } finally { state.liveBusy = false; document.body.classList.remove('loading'); }
   renderAll();
   refreshHistory();
