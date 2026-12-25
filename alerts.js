@@ -4,6 +4,7 @@ import { $, validNumber } from './util.js';
 import { fa, fmt, unfa } from './format.js';
 import { setInput, setFieldError } from './input.js';
 import { storageGet, storageSet } from './storage.js';
+import { emptyAlerts, normalizeAlertsData } from './alerts-core.js';
 import { useLive } from './rates.js';
 import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
 import { isAndroidApp, androidAppUrl } from './native.js';
@@ -17,21 +18,13 @@ const ITEMS = [
 const DIRS = ['hi', 'lo'];
 const LIMIT_MAX = 1e12;
 
-function emptyAlerts() {
-  return { gold: { hi: null, lo: null }, coin: { hi: null, lo: null }, fired: {} };
-}
-
 function loadAlerts() {
-  const base = emptyAlerts();
   try {
-    const v = JSON.parse(storageGet(LS_ALERTS) || 'null');
-    if (!v || typeof v !== 'object') return base;
-    for (const item of ITEMS) for (const dir of DIRS) {
-      base[item.key][dir] = validNumber(v[item.key] && v[item.key][dir], 1, LIMIT_MAX) ?? null;
-    }
-    if (v.fired && typeof v.fired === 'object') base.fired = v.fired;
-  } catch (e) { /* داده خراب: هشدارهای خالی */ }
-  return base;
+    return normalizeAlertsData(JSON.parse(storageGet(LS_ALERTS) || 'null'));
+  } catch (e) {
+    /* داده خراب: هشدارهای خالی */
+    return normalizeAlertsData(null);
+  }
 }
 
 function saveAlerts() {

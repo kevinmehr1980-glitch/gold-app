@@ -10,7 +10,7 @@ import { renderCoin } from './coin.js';
 
 const E = window.GoldEngine;
 // مبالغ محاسبه‌شده در تب‌های خرید و فروش تا هزار تومان گرد می‌شوند (سه رقم آخر نمایش داده نمی‌شود).
-const fmtT = n => fmt(Math.round(n / 1000) * 1000);
+const fmtT = n => fmt(E.roundMoneyDisplay(n));
 
 // نشان کوتاه زمان طلا؛ زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
 export function renderStatus(extra) {

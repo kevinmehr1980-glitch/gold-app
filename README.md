@@ -84,7 +84,8 @@
 | `.github/workflows/update-rates.yml` و `scripts/fetch-rates.mjs` | دریافت نرخ هر ۱۰ دقیقه و انتشار `data/rates.json` |
 | `data/rates.json` | آخرین نرخ‌ها (دلار فروش/خرید، یورو، پوند، درهم، گرم ۱۸، سکه‌ها) |
 | `data/history.json` | تاریخچه یک‌ساعته قیمت گرم ۱۸ عیار برای نمودار هفتگی |
-| `engine.test.js` | تست‌های موتور محاسبه |
+| `engine.test.js`، `finance.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs` | تست‌های موتور، فرمول‌های مستقل، مهاجرت داده و هماهنگی نسخه‌ها |
+| `scripts/mk-trial.mjs` | ساخت/بررسی همگامی `trial.html` از `index.html` |
 
 ## اجرای محلی و تست
 
@@ -96,13 +97,18 @@ python -m http.server 8000
 
 بعد `http://localhost:8000` را باز کنید.
 
-اجرای تست‌های موتور محاسبه:
+اجرای تست‌ها:
 
 ```bash
 node engine.test.js
+node trial-core.test.mjs
+node upgrade.test.mjs
+node repo.test.mjs
+node finance.test.mjs
+node scripts/mk-trial.mjs --check
 ```
 
-**۲۱ تست** برای محاسبات، تبدیل واحد و برگشت دقیق محاسبه بودجه داریم.
+**۱۲۴ تست** برای محاسبات، فرمول‌های مستقل، مهاجرت داده‌های ذخیره‌شده، منطق تریال و هماهنگی نسخه‌ها/کش داریم؛ همین تست‌ها در GitHub Actions (`.github/workflows/test.yml`) هم اجرا می‌شوند.
 
 ## ساخت نسخه اندروید
 

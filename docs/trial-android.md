@@ -1,0 +1,48 @@
+# تریال، APK و بخش اندروید (نسخه 1.0.18)
+
+## نسخه آزمایشی ۳ روزه (وب و APK)
+
+### اجزای وب
+- `trial.html` آینه `index.html` است و تفاوت‌های عمدی آن: CSP با اجازه `https://amin.ovh`، لینک `trial-manifest.json`، لینک `trial.css?v=1`، کلاس body `loading trial-checking`، اسکریپت `trial.js?v=8` (به‌جای `app.js`).
+- `trial.js` قبل از import کردن `app.js?v=31` بررسی می‌کند که تریال منقضی نشده باشد؛ در صورت انقضا صفحه قفل `trial-lock` جایگزین body می‌شود و دیگر `app.js` بارگذاری نمی‌شود.
+- `trial-core.js` منطق خالص دارد: `TRIAL_MS = 3 days`، `CLOCK_TOLERANCE_MS = 10min`، رکورد `{v,start,last}`، قفل در ۷۲ ساعت یا برگشت ساعت بیش از ۱۰ دقیقه، ادغام رکوردها (قدیمی‌ترین شروع و جدیدترین بازدید).
+- رکورد در سه جای مرورگر نگه داشته می‌شود: `localStorage` (`goldyab.trial.v1`)، کوکی (`goldyab_trial`، Max-Age 10 سال) و IndexedDB (`goldyab-trial`) و سپس با رکورد سرور ادغام می‌شود.
+- اگر دستگاه شناسه داشته باشد و نه سرور پاسخ دهد و نه رکورد محلی باشد، صفحه «برای فعال‌سازی ... اینترنت را وصل کنید» نمایش داده می‌شود؛ اگر رکورد محلی باشد، آفلاین ادامه می‌یابد.
+- `syncNative` زمان انقضا را با `goldyab://trial?expires=...` به `TrialSyncActivity` می‌فرستد (برای توقف هشدارهای پس‌زمینه در تریال).
+
+### سرور تریال
+- فایل منبع: `server/trial.php` (مسیر عملیاتی `https://amin.ovh/goldyab/trial.php`). این فایل با SQLite کار می‌کند (نه MariaDB) و فایل دیتابیس از `TRIAL_DB` یا بیرون از `DOCUMENT_ROOT` خوانده می‌شود.
+- ورودی: `id` هگز ۸ تا ۶۴ کاراکتری (از `ANDROID_ID` در APK تریال که در fragment نشانی `#did=...` قرار می‌گیرد) و `age` اختیاری (میلی‌ثانیه تا یک سال) که فقط در درج اول برای تخمین شروع استفاده می‌شود.
+- ذخیره شناسه به‌صورت hash SHA-256؛ پاسخ JSON `{start, now}` با زمان سرور است تا اختلاف ساعت دستگاه اصلاح شود.
+- CORS فقط برای `https://kevinmehr1980-glitch.github.io`؛ `Cache-Control: no-store`؛ بدون احراز هویت، محدودیت نرخ درخواست، پشتیبان‌گیری یا migration در مخزن.
+
+### ریسک‌های فعلی تریال (ثبت‌شده برای فازهای ۴/۵)
+- APK کامل عمومی است و همان package ID (`com.kevinmehr.goldyab`) را دارد؛ نصب APK کامل روی تریال، محدودیت را برمی‌دارد و کسی می‌تواند مستقیم نسخه کامل را نصب کند.
+- `TrialSyncActivity` در Manifest با `exported="true"` و اسکیم `goldyab://trial` است؛ برنامه دیگر می‌تواند زمان انقضای native را تغییر دهد (هرچند قفل اصلی وب سمت کلاینت است).
+- `server/trial.php` ورودی `age` اولیه را از کلاینت می‌پذیرد و هیچ rate-limit/احراز هویت ندارد؛ شناسه دستگاه با پاک‌کردن داده/تغییر دستگاه قابل دور زدن است و سرویس‌دهی آن دستی و خارج از CI است.
+- ریست بودن سه محل ذخیره در مرورگر/APK همگی سمت کلاینت و قابل دست‌کاری است؛ فقط بخشی از سنجش زمان به سرور وابسته است.
+- **رفع‌شده در فاز ۱:** `scripts/mk-trial.mjs` در مخزن است، از ریشه پروژه `trial.html` را می‌سازد، `--check` برای بررسی همگامی دارد و `repo.test.mjs` یکسان بودن خروجی ژنراتور با `trial.html` را در CI چک می‌کند.
+
+## APK و ساخت
+
+- پوسته: Bubblewrap / Trusted Web Activity. دو فایل در `apk/`:
+  - `apk/goldyab-v18.apk` (کامل، startUrl به `index.html`)
+  - `apk/goldyab-trial-v18.apk` (تریال، startUrl به `trial.html` با پارامتر `trial=1`)
+- هر دو APK از نظر اندازه یکسان ولی از نظر محتوا/هش متفاوت‌اند (SHA-256 جدا). package ID یکسان است.
+- ورک‌فلوهای `.github/workflows/build-apk.yml` و `build-trial-apk.yml` فقط `workflow_dispatch` هستند: نصب Android SDK/Java 17/Bubblewrap، آماده‌سازی keystore از Secrets (`ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD` یا bootstrap موقت)، `bubblewrap update --skipVersionUpgrade`، غیرفعال‌کردن minify، اجرای `twa/install_native_updater.py` و `bubblewrap build --skipPwaValidation`؛ خروجی به‌عنوان artifact آپلود می‌شود (انتشار Release دستی/جدا است).
+- `twa/install_native_updater.py` به Manifest مجوزهای `INTERNET`، `REQUEST_INSTALL_PACKAGES`، `POST_NOTIFICATIONS`، `RECEIVE_BOOT_COMPLETED` را اضافه می‌کند و Activityهای `UpdateActivity`، `AlertSyncActivity`، `TrialSyncActivity`، `UpdateInstallActivity`، سرویس `PriceAlertJobService` و receiver `UpdateReplacedReceiver` را تزریق می‌کند. همچنین splash بومی را خالی/شفاف می‌کند تا اینتروی وب مستقیم دیده شود و در `LauncherActivity` زمان‌بندی هشدارها و تزریق `did` تریال را اضافه می‌کند.
+- نسخه‌های فعلی کش/وب پس از فازهای ۱ و ۲: `goldyab-v56`، `app.js?v=31`، `engine.js?v=10`، `trial.js?v=8`، `styles.css?v=25`.
+
+- `UpdateActivity`:
+  - فقط URLهای `https` با دامنه‌های مجاز (GitHub Releases همین مخزن، آینه `/gold-app/apk/` روی GitHub Pages و `raw.githubusercontent.com/.../main/apk/`) را می‌پذیرد و پسوند `.apk` را الزامی می‌کند.
+  - دانلود با `HttpURLConnection`، پشتیبانی از redirect، سقف ۶۰ مگابایت، تأیید SHA-256 در صورت وجود پارامتر `sha` (از `asset.digest` در GitHub Release).
+  - نصب با `PackageInstaller` و بسته‌شدن/بازگشایی خودکار با `UpdateInstallActivity`؛ امضای ثابت PackageInstaller مانع نصب APK با امضای دیگر می‌شود.
+  - **نکته امنیتی باز:** پارامتر `sha` اختیاری است و Activity با اسکیم `goldyab://update` exported است؛ سخت‌گیری روی هش اجباری و بستن مسیر Intent خارجی در فاز ۴ بررسی شود.
+- `update.js` در وب: بررسی `RELEASE_API` (GitHub Releases latest)، مقایسه `apk-vN` با build نصب‌شده، نمایش بنر؛ در تریال (`/trial.html`) بررسی نسخه پنهان می‌شود تا نسخه کامل به کاربر تریال پیشنهاد نشود. اگر فایل release با نام `goldyab-vN.apk` باشد پیشنهاد می‌شود و APK تریال هرگز پیشنهاد نمی‌شود.
+
+## هشدارهای پس‌زمینه و همگام‌سازی native
+
+- وب: `alerts.js` آستانه‌های گرم ۱۸/سکه امامی را در `localStorage` نگه می‌دارد و هنگام دریافت نرخ در حالت باز بودن بررسی می‌کند؛ اعلان با `Notification`/Service Worker در مرورگر (نیاز به اجازه) و در اپ به native واگذار می‌شود.
+- اندروید: `AlertSyncActivity` تنظیمات و `fired` را از طریق `goldyab://alerts?data=...` دریافت و `PriceAlertJobService` را با `JobScheduler` زمان‌بندی می‌کند (تقریباً هر ۱۵ دقیقه و بعد از بوت). سرویس با `HttpURLConnection` نرخ می‌گیرد و اعلان می‌سازد؛ در صورت انقضای تریال (`TrialSyncActivity.isExpired`) متوقف می‌شود.
+- **ناهماهنگی مهم:** `PriceAlertJobService` هنوز نرخ را از `POP_URL` (فید پشتیبان) و در صورت خطا از `PRICETO_URL` می‌گیرد، در حالی که وب از `data/rates.json` اصلی می‌خواند؛ بنابراین ممکن است نرخ هشدار با نرخ نمایش‌داده‌شده اپ یکی نباشد. همچنین بررسی تازگی فقط `timestamp >= 2020` و `<= now + 24h` است و نرخ کهنه چندروزه را رد نمی‌کند؛ این برخلاف معیار فاز ۳/۹ است.
+- محدودیت‌های شناخته‌شده اندروید: زمان دقیق JobScheduler به Doze/باتری وابسته است؛ اعلان‌ها نیازمند مجوز POST_NOTIFICATIONS در اندروید ۱۳+ هستند؛ تست روی دستگاه واقعی هنوز در مخزن ثبت نشده است.

@@ -1,17 +1,14 @@
 /* قالب‌بندی اعداد و زمان به فارسی */
 import { validTime } from './util.js';
 
+export { fa, unfa } from './format-core.js';
+
 const nf = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
 const nf2 = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
 const nfSmall = new Intl.NumberFormat('fa-IR', { maximumSignificantDigits: 4, maximumFractionDigits: 9 });
 const nfWeight = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 4 });
 export const fmt = n => nf.format(Math.round(n));
 export const fmt2 = n => nf2.format(n);
-export const fa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
-export const unfa = s => String(s)
-  .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-  .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-  .replace(/[,،٬.\s%٪]/g, '').replace(/٫/g, '.');
 export const tomans = n => fmt(n) + ' <small>تومان</small>';
 
 // در محاسبه بودجه دو رقم اعشار اختلاف مبلغ محسوس ایجاد می‌کند؛ وزن تا چهار رقم نمایش داده می‌شود.
