@@ -61,10 +61,11 @@
 
 ## حریم خصوصی و ذخیره‌سازی
 
-- حساب کاربری، ثبت‌نام و پایگاه داده شخصی وجود ندارد.
+- حساب کاربری، ثبت‌نام و پایگاه داده شخصی وجود ندارد؛ برای تریال/اشتراک فقط hash شناسه دستگاه به سرویس مجوز فرستاده می‌شود.
 - تنظیمات، نرخ‌های اخیر و هشدارها فقط در حافظه همین دستگاه می‌مانند.
-- برای گرفتن نرخ تازه و چک‌کردن نسخه جدید، درخواست‌هایی به منابع نرخ و GitHub فرستاده می‌شود.
+- برای گرفتن نرخ تازه، چک‌کردن نسخه جدید و بررسی مجوز/اشتراک، درخواست‌هایی به منابع نرخ، GitHub و سرویس مجوز فرستاده می‌شود.
 - پاک‌کردن داده‌های سایت یا حافظه مرورگر، اطلاعات محلی برنامه را هم پاک می‌کند.
+- در نسخه آزمایشی/اشتراکی، پس از انقضا یا لغو نیز مشاهده و دانلود داده‌های شخصی (`goldyab-data-YYYY-MM-DD.json`) بدون اینترنت ممکن است.
 
 ## ساختار پروژه
 
@@ -79,6 +80,7 @@
 | `alerts.js` | هشدارهای قیمت |
 | `share.js` | اشتراک‌گذاری نرخ‌ها |
 | `update.js` و `update-core.js` | نمایش نسخه و اعتبارسنجی سخت‌گیرانه به‌روزرسانی (digest/allowlist/asset) |
+| `license-core.js` و `trial.js` | مجوز امضاشده، زمان سرور/مهلت آفلاین، فعال‌سازی/تمدید/انتقال دستگاه و خروجی داده شخصی پس از قفل |
 | `sw.js` | کش و پشتیبانی PWA |
 | `twa/twa-manifest.json` | تنظیمات نسخه اندروید TWA |
 | `twa/native/` | به‌روزرسان و هشدارهای پس‌زمینه اندروید |
@@ -86,7 +88,8 @@
 | `.github/workflows/update-rates.yml` و `scripts/fetch-rates.mjs` | دریافت نرخ هر ۱۰ دقیقه و انتشار `data/rates.json` |
 | `data/rates.json` | آخرین نرخ‌ها (دلار فروش/خرید، یورو، پوند، درهم، گرم ۱۸، سکه‌ها) |
 | `data/history.json` | تاریخچه یک‌ساعته قیمت گرم ۱۸ عیار برای نمودار هفتگی |
-| `engine.test.js`، `finance.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs` | تست‌های موتور، فرمول‌های مستقل، مهاجرت، هماهنگی نسخه‌ها، تازگی/مقایسه/API و امنیت/انتشار |
+| `engine.test.js`، `finance.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`، `phase5.test.mjs` | تست‌های موتور، فرمول‌ها، مهاجرت، هماهنگی نسخه‌ها، تازگی/API، امنیت/انتشار و مجوز/اشتراک |
+| `server/license-*.php` و `server/license-README.md` | سرویس و CLI مجوز امضاشده، مدیریت اشتراک و راهنمای استقرار (هنوز مستقر نشده) |
 | `scripts/mk-trial.mjs` | ساخت/بررسی همگامی `trial.html` از `index.html` |
 | `scripts/check-release.mjs` | بررسی هماهنگی نسخه/build/packageId/host مانیفست‌های APK |
 | `scripts/compare-rates.mjs` | مقایسه موازی فایل نرخ فعلی با API نسخه‌دار |
@@ -112,13 +115,15 @@ node repo.test.mjs
 node finance.test.mjs
 node phase3.test.mjs
 node phase4.test.mjs
+node phase5.test.mjs
 node scripts/check-release.mjs
 node scripts/mk-trial.mjs --check
 # روی محیط دارای PHP:
 php server/api/tests/pure-test.php
+php server/license-pure-test.php
 ```
 
-**۲۶۸ تست** برای محاسبات، فرمول‌های مستقل، مهاجرت داده‌های ذخیره‌شده، منطق تریال، هماهنگی نسخه‌ها/کش، تازگی/مقایسه موازی/API و اعتبارسنجی به‌روزرسانی/CSP/انتشار/اسرار داریم؛ همین تست‌ها و lint فایل‌های PHP در GitHub Actions (`.github/workflows/test.yml`) هم اجرا می‌شوند.
+**۳۳۵ تست** برای محاسبات، فرمول‌های مستقل، مهاجرت داده‌های ذخیره‌شده، منطق تریال/مجوز امضاشده، هماهنگی نسخه‌ها/کش، تازگی/مقایسه موازی/API، امنیت/انتشار/اسرار و خروجی داده شخصی داریم؛ همین تست‌ها و lint همه فایل‌های PHP در GitHub Actions (`.github/workflows/test.yml`) هم اجرا می‌شوند.
 
 ## ساخت نسخه اندروید
 

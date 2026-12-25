@@ -6,7 +6,7 @@
 - HEAD مخزن در شروع فاز ۰: `b754982` — کامیت ارجاعی نقشه `6738bd3` در تاریخچه فعلی یافت نشد.
 - قاعده: فقط فاز درخواستی انجام می‌شود؛ انتشار/push بدون درخواست صریح انجام نمی‌شود.
 - فازهای ۰ تا ۲ با کامیت `d6fd47b` روی `main` push و روی GitHub Pages بررسی شدند (`app.js?v=31`، `engine.js?v=10`، کش `goldyab-v56`).
-- تغییرات فاز ۳ به‌صورت محلی هستند و هنوز push/منتشر نشده‌اند.
+- فاز ۳ با کامیت `a6bab9c` و فاز ۴ با کامیت `9817372` روی `main` push شدند؛ تغییرات فاز ۵ به‌صورت محلی و بدون push/استقرار هستند.
 
 ## فاز ۰ — پایه‌گذاری و مستندسازی نسخه 1.0.18
 
@@ -238,13 +238,74 @@ node scripts/mk-trial.mjs --check
 
 ---
 
+## فاز ۵ · 1.5 — مدیریت دوره آزمایشی و اشتراک با زمان سرور و مجوز امضاشده
+
+**وضعیت:** کدنویسی و تست‌های محلی انجام شد — **در انتظار تأیید** برای استقرار سرویس/کلید روی هاست، اجرای تست PHP در CI/سرور، بیلد APK جدید و تست دستگاه واقعی
+
+### تغییرات
+- `docs/specs/phase-05.md` و `server/license-README.md` نوشته شد.
+- `license-core.js` جدید (منطق خالص، بدون DOM):
+  - توکن `gl1.<payload_b64url>.<sig_b64url>` با RSASSA-PKCS1-v1_5 / SHA-256 و کلید عمومی SPKI؛ اعتبارسنجی سخت claims (`v`، `typ`، `plan=trial|full`، `lid`، `sub=sha256(deviceId)`، `iat`، `exp`، `graceMs`).
+  - ارزیابی با زمان امضاشده سرور (`iat`) + زمان سپری‌شده محلی؛ سقف مطلق `exp`، مهلت آفلاین `iat+graceMs`، تشخیص برگشت ساعت بیش از ۱۰ دقیقه؛ دلایل قفل `trial-expired`، `expired`، `offline-grace`، `clock`، `device-mismatch`، `invalid-license`.
+  - ذخیره/ادغام سه‌محلی رکورد مجوز و ساعت با حفظ سخت‌گیرانه‌ترین وضعیت و اولویت رکورد لغو جدیدتر.
+  - خروجی داده شخصی: فیلتر کلیدهای `goldyab.*`، پارس ایمن JSON، ساخت خروجی نسخه‌دار و نام فایل `goldyab-data-YYYY-MM-DD.json`.
+- `config.js`: افزودن `LICENSE_URL` (`https://amin.ovh/goldyab/license.php`) و کلید عمومی `LICENSE_PUBLIC_KEY` (کلید خصوصی فقط بیرون از مخزن/روی سرور است).
+- `trial.js` بازنویسی شد:
+  - شناسه دستگاه پایدار (در اندروید `#did`؛ در مرورگر تولید تصادفی hex و ذخیره در localStorage/کوکی/IndexedDB).
+  - همگام‌سازی امن با `license.php` (`status`/`activate`/`transfer`) با timeout ۸ ثانیه، بررسی امضا/دستگاه/claims پیش از ذخیره، عدم پذیرش پاسخ بدون امضای معتبر.
+  - فعال‌سازی/تمدید با کد فعال‌سازی و انتقال دستگاه با کد انتقال؛ نمایش خطاهای امن (`device_mismatch`، `invalid_transfer`، `revoked`، `rate_limited`، ...).
+  - بازآزمایی دوره‌ای/هنگام فوکوس/آنلاین‌شدن؛ مهاجرت رکورد تریال قدیمی به‌عنوان fallback آفلاین تا اولین اتصال موفق.
+  - صفحه قفل برای همه دلایل (انقضا/لغو/مهلت آفلاین/ساعت/تعویض دستگاه/آفلاین اولیه) با فرم فعال‌سازی و بخش «مشاهده و خروجی داده‌های من» (نمایش JSON، دانلود فایل، کپی) بدون بارگذاری `app.js` و بدون اینترنت.
+  - نمایش وضعیت اشتراک/تریال در تنظیمات و فرم فعال‌سازی/تمدید.
+- سرور:
+  - `server/license-lib.php`: نرمال‌سازی کد/شناسه/کد انتقال، ساخت claims، امضای RSA (`openssl_sign` SHA-256)، مدیریت DB SQLite (`trial`، `licenses`، `license_events`، `license_rate`)، خواندن تنظیمات بیرون از `public_html` و کلید خصوصی از فایل/محیط.
+  - `server/license.php`: فقط POST/OPTIONS، سقف بدنه ۴ کیلوبایت، rate limit ۶۰/دقیقه بر پایه IP هش‌شده، هدرهای امنیتی/CORS محدود، اکشن‌های `status`/`activate`/`transfer`، خطاهای امن (`device_mismatch` 409، `invalid_transfer` 403، `revoked` 403، `rate_limited` 429، `license_unavailable` 503).
+  - `server/license-admin.php` (فقط CLI): `create --days=N`، `list`، `show <id>`، `renew <id> --days=N`، `revoke <id>`، `transfer <id> [--hours=24]`؛ کد فقط هش‌شده ذخیره و رویدادها ثبت می‌شوند.
+  - `server/license-pure-test.php`: تست خالص کد/claims/امضا/تأیید و رد دست‌کاری.
+- `twa/native/TrialSyncActivity.java`: افزودن قفل native (`locked=1/0`) در کنار `expires` برای توقف هشدارهای پس‌زمینه در قفل/لغو.
+- نسخه/کش: `trial.js?v=10`، `trial.css?v=2`، `sw.js` با `goldyab-v59` و افزودن `./license-core.js` به `TRIAL`؛ `scripts/mk-trial.mjs` (`TRIAL_JS_VERSION='10'` و `trial.css?v=2`) و بازتولید `trial.html`.
+- تست جدید `phase5.test.mjs` (۶۵ تست) شامل امضا/دست‌کاری، دستگاه دیگر، مرزهای انقضا/مهلت آفلاین، برگشت ساعت، ادغام سه‌محلی، لغو/تمدید، قفل دستگاه منتقل‌شده قبلی، خروجی داده شخصی، CSP/کش/native و قرارداد سرور/CLI/CI؛ به‌روزرسانی `repo.test.mjs`، CI (اجرای `phase5.test.mjs`، lint همه فایل‌های PHP در `server/` و `license-pure-test.php`) و `.github/workflows/test.yml`.
+- به‌روزرسانی مستندات مرتبط.
+
+### فرمان‌ها و نتیجه تست‌ها (محلی، Node)
+```bash
+node phase5.test.mjs          # 65 passed, 0 failed
+node phase4.test.mjs          # 52 passed, 0 failed
+node phase3.test.mjs          # 85 passed, 0 failed
+node repo.test.mjs            # 29 passed, 0 failed
+node upgrade.test.mjs         # 12 passed, 0 failed
+node finance.test.mjs         # 52 passed, 0 failed
+node engine.test.js           # 21 passed, 0 failed
+node trial-core.test.mjs      # 19 passed, 0 failed
+node scripts/mk-trial.mjs --check
+node scripts/check-release.mjs
+```
+جمع: **۳۳۵ تست Node پاس**. `trial.js` هم از نظر syntax با Node بررسی شد. PHP محلی نصب نیست؛ `php server/license-pure-test.php`، `php -l` و `phase5.test.mjs` در CI پس از push (و در صورت لزوم روی سرور) باید تأیید شوند. تست Java/APK واقعی انجام نشده است.
+
+### کارهای انجام‌نشده / در انتظار تأیید
+- استقرار سرویس مجوز روی هاست (آپلود `license.php`/`license-lib.php`/`license-admin.php` در مسیر `/goldyab/`، قرار دادن کلید خصوصی امضا و `goldyab-license-config.php` بیرون از `public_html`، بررسی دسترسی نوشتن SQLite) — نیازمند تأیید صریح؛ فعلاً `trial.html`/سرور قدیمی بدون قفل امضاشده مستقر است.
+- بیلد/انتشار APK جدید با `TrialSyncActivity` جدید و کد فازهای ۳ تا ۵ — نیازمند درخواست صریح و Secrets امضا؛ APK فعلی `1.0.18` دست‌نخورده است.
+- اجرای `license-pure-test.php`/`php -l` در CI پس از push و تست واقعی سرور/دستگاه: قطع شبکه در مهلت آفلاین، انقضا، تمدید، لغو و انتقال دستگاه.
+- push فاز ۵ (نیازمند درخواست صریح)
+- تصمیم درباره اعمال اشتراک روی پوسته کامل `index.html` (در این فاز عمداً دست‌نخورده ماند تا مشتریان فعلی نسخه کامل قطع نشوند) و افزودن پنل مدیریت/پرداخت در فاز ۱۱.
+
+### ریسک‌ها
+- امنیت کلاینت در برابر دست‌کاری کامل/پاک‌کردن هم‌زمان localStorage، کوکی و IndexedDB کامل نیست؛ شناسه دستگاه مرورگر با پاک‌کردن هر سه عوض می‌شود و تریال تازه می‌گیرد (در اندروید `#did` پایدارتر است).
+- لغو/تمدید در حالت آفلاین تا پایان مهلت آفلاین/انقضا اعمال نمی‌شود؛ برای کاهش ریسک، مهلت آفلاین پیش‌فرض تریال ۲۴ ساعت و اشتراک ۷۲ ساعت است.
+- کلید خصوصی امضا در این محیط بیرون از مخزن تولید/نگه داشته شده و باید با تأیید کاربر روی سرور قرار گیرد؛ مفقود شدن آن صدور مجوز را متوقف می‌کند و چرخش آن نیازمند انتشار کلید عمومی جدید در اپ است.
+- `license-admin.php` باید فقط از CLI/SSH استفاده شود و در وب مسدود بماند؛ SQLite تک‌فایلی برای چند سرور/replication مناسب نیست.
+- `trial.js` جدید فقط روی `trial.html` اعمال شد؛ نسخه کامل `index.html` همچنان بدون مجوز و دست‌نخورده است (طبق محدوده فاز).
+- کد Java جدید محلی کامپایل نشده؛ PHP جدید محلی اجرا نشده و تأیید نهایی پس از CI/استقرار/دستگاه واقعی است.
+
+---
+
 ## خلاصه فازهای ۳ تا ۱۲
 
 | فاز | وضعیت | یادداشت |
 | --- | --- | --- |
 | ۳ · 1.3 | در انتظار تأیید | کد/تست محلی آماده، API روی هاست مستقر و HTTPS/DB/ingest واقعی و cron تأیید شد؛ ۱ روز از ۱۴ روز مقایسه موازی ثبت شد و PHP lint/CI و ادامه روزها باقی است |
 | ۴ · 1.4 | در انتظار تأیید | کد/تست محلی آماده (۲۶۸ تست)؛ بیلد APK با اسرار امضا/اثر انگشت، تست Java/دستگاه و استقرار API/تریال روی هاست باقی است |
-| ۵ · 1.5 | شروع نشده | نیازمند تصمیم/زیرساخت مجوز امضاشده |
+| ۵ · 1.5 | در انتظار تأیید | کد/تست محلی آماده (۳۳۵ تست)؛ استقرار سرویس/کلید خصوصی، اجرای PHP/CI، بیلد APK و تست دستگاه باقی است |
 | ۶ · 1.6 | شروع نشده | تعارض با دامنه فعلی (حباب/عیارها) |
 | ۷ · 1.7 | شروع نشده | — |
 | ۸ · 1.8 | شروع نشده | محدودیت تاریخچه ۸ روزه |
@@ -255,4 +316,5 @@ node scripts/mk-trial.mjs --check
 
 ### قدم بعدی پیشنهادی
 - برای بستن فاز ۳: ادامه اجرای روزانه ابزار مقایسه تا ۱۴ روز پیوسته (`ready=true`)، پایش cron/`ingest_runs` و اجرای `php -l`/CI پس از push؛ سپس تصمیم درباره اتصال اپ و قطع مسیر قبلی.
-- برای بستن فاز ۴: تنظیم Secrets امضای APK (`ANDROID_KEYSTORE_B64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_EXPECTED_CERT_SHA256`)، بیلد و تست APK روی دستگاه/شبیه‌ساز، استقرار فایل‌های API/تریال فاز ۴ و ایجاد جدول `api_rate_limits`؛ سپس push/CI و تصمیم درباره فاز ۵.
+- برای بستن فاز ۴: تنظیم Secrets امضای APK (`ANDROID_KEYSTORE_B64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_EXPECTED_CERT_SHA256`)، بیلد و تست APK روی دستگاه/شبیه‌ساز، استقرار فایل‌های API/تریال فاز ۴ و ایجاد جدول `api_rate_limits`؛ سپس push/CI.
+- برای بستن فاز ۵: تأیید استقرار `license.php`/`license-lib.php`/`license-admin.php` و قرار دادن کلید خصوصی/تنظیمات بیرون از `public_html`، اجرای `php server/license-pure-test.php`/CI، بیلد APK جدید و تست واقعی قطع شبکه/انقضا/تمدید/لغو/انتقال دستگاه و خروجی داده شخصی پس از قفل.

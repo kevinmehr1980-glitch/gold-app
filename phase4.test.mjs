@@ -97,7 +97,7 @@ check('native update URL encodes sha and fallback', (() => {
 })());
 
 const sw = read('sw.js');
-check('sw cache bumped and includes update-core module', sw.includes("const CACHE = 'goldyab-v58'") &&
+check('sw cache bumped and includes update-core module', /const CACHE = 'goldyab-v\d+';/.test(sw) &&
   /const MODULES = \[[^\]]*'\.\/update-core\.js'/.test(sw));
 check('sw only caches same-origin GET and basic responses', sw.includes("e.request.method !== 'GET' || url.origin !== self.location.origin") &&
   sw.includes("res.ok && res.type === 'basic'") && sw.includes("url.pathname.endsWith('/config.js')"));

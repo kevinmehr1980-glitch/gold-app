@@ -26,8 +26,9 @@
 - `trial.html` باید آینه `index.html` باشد و فقط تفاوت‌های عمدی تریال (CSP، manifest، trial.css، کلاس body و اسکریپت trial.js) را داشته باشد. ژنراتور آن `scripts/mk-trial.mjs` است؛ پس از تغییر `index.html` یا نسخه‌ها `node scripts/mk-trial.mjs` را اجرا و با `node scripts/mk-trial.mjs --check` تأیید کنید.
 - `sw.js` باید کلیدهای نسخه‌دار `REQUIRED` و `ASSETS` را هم‌زمان با `index.html` و فایل‌های واقعی به‌روز نگه دارد؛ `repo.test.mjs` این هماهنگی را در CI بررسی می‌کند.
 - APK کامل و تریال هر دو یک package ID دارند (`com.kevinmehr.goldyab`) و APK کامل عمومی است؛ این موضوع در ریسک‌های تریال ثبت شده است.
-- تست‌های فعلی (۲۶۸ تست، بدون وابستگی npm): `engine.test.js` (۲۱)، `trial-core.test.mjs` (۱۹)، `upgrade.test.mjs` (۱۲)، `repo.test.mjs` (۲۷)، `finance.test.mjs` (۵۲)، `phase3.test.mjs` (۸۵)، `phase4.test.mjs` (۵۲)؛ CI در `.github/workflows/test.yml` آن‌ها و `scripts/check-release.mjs` را اجرا می‌کند. job `php-api` هم `php -l` و `server/api/tests/pure-test.php` را اجرا می‌کند. تست مرورگری/اندروید در CI فعلاً وجود ندارد.
+- تست‌های فعلی (۳۳۵ تست، بدون وابستگی npm): `engine.test.js` (۲۱)، `trial-core.test.mjs` (۱۹)، `upgrade.test.mjs` (۱۲)، `repo.test.mjs` (۲۹)، `finance.test.mjs` (۵۲)، `phase3.test.mjs` (۸۵)، `phase4.test.mjs` (۵۲)، `phase5.test.mjs` (۶۵)؛ CI در `.github/workflows/test.yml` آن‌ها و `scripts/check-release.mjs` را اجرا می‌کند. job `php-api` هم `php -l` روی همه فایل‌های PHP در `server/` و `pure-test.php`/`license-pure-test.php` را اجرا می‌کند. تست مرورگری/اندروید در CI فعلاً وجود ندارد.
 - قواعد امنیتی فاز ۴: اعتبارسنجی به‌روزرسانی در `update-core.js` و آینه Java آن در `twa/native/UpdateActivity.java`؛ الزام digest معتبر SHA-256 و allowlist URL/redirect. rate limit API با جدول `api_rate_limits` در `server/api/schema.sql` و `bootstrap.php` (نیازمند استقرار روی هاست)؛ `server/trial.php` هم rate limit/متد/سقف بدنه دارد. ورک‌فلوهای بیلد APK فقط با Secrets امضا/اثر انگشت گواهی کار می‌کنند و هیچ کلید خودکاری نمی‌سازند.
+- مجوز/اشتراک فاز ۵: منطق خالص در `license-core.js` (تأیید امضای RSA/SHA-256 توکن `gl1.*`، زمان امضاشده سرور `iat`، سقف `exp` و مهلت آفلاین `iat+graceMs`، دستگاه `sub=sha256(deviceId)`، برگشت ساعت، خروجی داده شخصی). سرور/CLI در `server/license-lib.php`، `license.php` و `license-admin.php`؛ کلید عمومی در `config.js` (`LICENSE_PUBLIC_KEY`) و **کلید خصوصی فقط بیرون از مخزن/روی سرور**؛ هرگز کلید خصوصی یا کد فعال‌سازی واقعی را در کد/تست/لاگ/مستندات قرار ندهید. `trial.html` تنها پوسته دارای قفل مجوز است؛ `index.html` عمداً دست‌نخورده است. نسخه‌ها: `trial.js?v=10`، `trial.css?v=2`، کش `goldyab-v59`.
 - قواعد تازگی/اعتبارسنجی در `freshness-core.js` (JS)، `server/api/lib/freshness.php` و `server/api/schema.sql` و `twa/native/Freshness.java` آینه‌اند؛ هر تغییر را در همه جا و `phase3.test.mjs` هماهنگ کنید. API نسخه‌دار در `server/api/` است ولی اپ هنوز به آن وصل نشده؛ قطع مسیر قبلی فقط پس از ۱۴ روز مقایسه موازی (`docs/phase-03-parallel-comparison.md`) و تأیید صریح کاربر مجاز است.
 - ضرایب موتور در `COEFFICIENT_VERSIONS` تاریخ‌دار هستند؛ برای تغییر ضرایب نسخه جدید با `effectiveFrom` اضافه کنید و نسخه‌های قبلی را دست‌نخورده نگه دارید (`docs/formulas.md`).
 - منطق خالص قابل تست در `storage-core.js`، `alerts-core.js`، `format-core.js` و `engine.js` نگه داشته می‌شود؛ منطق DOM/مرورگر در ماژول‌های اصلی بماند.
@@ -39,7 +40,8 @@
 - `GOLD-PLAN.md` — نقشه فازها (کپی فایل تحویلی کاربر)
 - `docs/progress.md` — گزارش پیشرفت فازها
 - `docs/specs/phase-00.md` — مشخصات و معیار پذیرش فاز ۰
-- `docs/specs/phase-01.md`، `docs/specs/phase-02.md`، `docs/specs/phase-03.md`، `docs/specs/phase-04.md` — مشخصات فازهای ۱ تا ۴
+- `docs/specs/phase-01.md`، `docs/specs/phase-02.md`، `docs/specs/phase-03.md`، `docs/specs/phase-04.md`، `docs/specs/phase-05.md` — مشخصات فازهای ۱ تا ۵
+- `server/license-README.md` — راهنمای سرویس/CLI مجوز و اشتراک فاز ۵
 - `docs/phase-03-parallel-comparison.md` — روش و وضعیت مقایسه موازی ۱۴ روزه
 - `server/api/README.md` — مستندات API نسخه‌دار PHP/MariaDB
 - `docs/architecture.md` — قابلیت‌ها، ماژول‌ها و معماری

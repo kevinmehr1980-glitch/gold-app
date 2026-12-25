@@ -33,6 +33,8 @@ jobs:
         run: node scripts/check-release.mjs
       - name: Phase 4 security, release and secret tests
         run: node phase4.test.mjs
+      - name: Phase 5 license and personal data tests
+        run: node phase5.test.mjs
 
   php-api:
     runs-on: ubuntu-latest
@@ -42,9 +44,11 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: pdo_mysql, json
+          extensions: pdo_mysql, pdo_sqlite, sqlite3, openssl, json
           coverage: none
       - name: PHP lint
-        run: find server/api -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find server -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: PHP pure tests
-        run: php server/api/tests/pure-test.php
+        run: |
+          php server/api/tests/pure-test.php
+          php server/license-pure-test.php

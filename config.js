@@ -14,6 +14,9 @@ export const USDT_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&
 export const APP_VERSION = '1.0.18';
 export const APP_BUILD = 18;
 export const RELEASE_API = 'https://api.github.com/repos/kevinmehr1980-glitch/gold-app/releases/latest';
+export const LICENSE_URL = 'https://amin.ovh/goldyab/license.php';
+// کلید عمومی امضای مجوز (SPKI DER، base64). کلید خصوصی فقط بیرون از مخزن/روی سرور است.
+export const LICENSE_PUBLIC_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp6iKhLSSmacY5YgCrKa9GmKSaHb/qiCvSYqHXNf/8T+nu4eCegJMLV3qdUO0Odb2WuL+u/RclKZ4Is2BBlOzJo/PFA870GPpi502SOeCqyGcOp/xNaUuAEXqnauVGS979zne2Xma+GCiPOqpxw5qS2PNt1t5L11aJojhDXtx3I4rVMI2IS0MsS4LQKrir/ZCbUZmkrPPHA8tH3okTyqeZXLcUr/7ZkJASAQv3xg+v0XY7rRGQMTQ2tX/RnAVMn7FFC8t6Z1ksm26U2ZtsVNTaFJosRKrTZtgNK4t/NDkzwIRfCq34pYdS4Y38qGw2rTXlwIcjhWPUxbmxITocuwVNwIDAQAB';
 export const UPDATE_EVERY_MS = 6 * 60 * 60 * 1000;
 export const LIVE_EVERY_MS = 15 * 60 * 1000;
 export const USDT_EVERY_MS = 60 * 1000; // تتر ۲۴ ساعته است؛ هر دقیقه به‌روز می‌شود

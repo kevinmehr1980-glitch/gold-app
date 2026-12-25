@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const TRIAL_JS_VERSION = '9';
+export const TRIAL_JS_VERSION = '10';
 
 export function buildTrialHtml(indexSource, trialJsVersion = TRIAL_JS_VERSION) {
   let c = String(indexSource).replace(/^\uFEFF/, '');
@@ -16,7 +16,7 @@ export function buildTrialHtml(indexSource, trialJsVersion = TRIAL_JS_VERSION) {
   c = c.replace('<link rel="manifest" href="manifest.json">', '<link rel="manifest" href="trial-manifest.json">');
   must('<link rel="stylesheet" href="styles.css?v=');
   c = c.replace(/<link rel="stylesheet" href="(styles\.css\?v=\d+)">/,
-    '<link rel="stylesheet" href="$1">\n<link rel="stylesheet" href="trial.css?v=1">');
+    '<link rel="stylesheet" href="$1">\n<link rel="stylesheet" href="trial.css?v=2">');
   must('<body class="loading">');
   c = c.replace('<body class="loading">', '<body class="loading trial-checking">');
   const appScript = /<script type="module" src="app\.js\?v=\d+"><\/script>/;
