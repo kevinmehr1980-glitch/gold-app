@@ -37,22 +37,28 @@ export function renderStatus(extra) {
   b.title = [title, state.storageWarning ? 'حافظه مرورگر در دسترس نیست' : ''].filter(Boolean).join(' — ');
 }
 
-// ارز: قیمت و زمان هر ردیف مستقل نمایش داده می‌شود.
+// ارز: زمان به‌روزرسانی یک بار بالای کارت می‌آید؛ زیر هر ردیف فقط اطلاعات همان ارز است.
 export function renderFx() {
   const fx = useLive() ? state.LIVE.fx : null;
   $('fxCard').hidden = !fx;
   if (!fx) return;
   const rows = [['دلار آمریکا', 'usd'], ['تتر (USDT)', 'usdt'], ['یورو', 'eur'], ['پوند انگلیس', 'gbp'], ['درهم امارات', 'aed']]
     .filter(([, key]) => fx[key] != null || key === 'usd' || key === 'usdt');
+  let latest = null;
+  for (const [, key] of rows) {
+    const at = state.LIVE.fxMeta && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].at;
+    if (validNumber(at, 1e11, 1e14) != null && (latest == null || at > latest)) latest = at;
+  }
+  $('fx-meta').textContent = latest != null ? rateCaption({ at: latest }) : '';
   $('fxRates').replaceChildren();
   for (const [label, key] of rows) {
     const row = document.createElement('div'); row.className = 'rate-row';
     const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = label;
-    const meta = document.createElement('small'); meta.className = 'rate-meta'; meta.textContent = rateCaption(state.LIVE.fxMeta[key]);
     // ستون خرید دلار (اگر نرخ دلار از فایل نرخ اصلی آمده باشد)
-    if (key === 'usd' && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].src === 'primary' && state.LIVE.bbUsdBuy != null)
-      meta.textContent += ` · خرید ${fmt(state.LIVE.bbUsdBuy)}`;
-    lbl.append(meta);
+    if (key === 'usd' && state.LIVE.fxMeta[key] && state.LIVE.fxMeta[key].src === 'primary' && state.LIVE.bbUsdBuy != null) {
+      const meta = document.createElement('small'); meta.textContent = `خرید ${fmt(state.LIVE.bbUsdBuy)}`;
+      lbl.append(meta);
+    }
     const val = document.createElement('span'); val.className = 'val'; val.innerHTML = fx[key] != null ? tomans(fx[key]) : '—';
     row.append(lbl, val); $('fxRates').append(row);
   }
@@ -102,23 +108,27 @@ export function renderRates() {
 
   renderFx();
 
+  let coinAt = null;
+  if (useLive()) {
+    if (state.LIVE.bbCoins && state.LIVE.bbCoins.at) coinAt = state.LIVE.bbCoins.at;
+    else if (state.LIVE.coinAt) coinAt = state.LIVE.coinAt;
+  }
+  $('coin-meta').textContent = coinAt != null ? rateCaption({ at: coinAt }) : 'قیمت دستی';
   const wrap = $('coinRates');
   wrap.replaceChildren();
   for (const key of Object.keys(E.COINS)) {
     const d = E.coinDeal({ price: coinPrice(key), count: 1, coinKey: key, geram18: r.geram18 });
     const bb = primaryCoin(key);
-    // مبنای اصلی فایل نرخ است (همه سکه‌ها با فروش/خرید)؛ فقط اگر نبود پشتیبان برای امامی
-    const autoCoin = !bb && useLive() && key === 'emami' && state.LIVE.coinEmami != null;
-    const source = bb ? rateCaption({ src: 'primary', at: state.LIVE.bbCoins.at })
-      : autoCoin ? rateCaption({ src: state.LIVE.src, at: state.LIVE.coinAt })
-      : 'قیمت دستی یا ذخیره‌شده';
+    const sub = bb && bb.buy != null ? `<small>خرید ${fmt(bb.buy)}</small>` : '';
     wrap.insertAdjacentHTML('beforeend', `
       <div class="rate-row">
-        <span class="lbl">${d.title}<small class="rate-meta">${source}${bb && bb.buy != null ? ` · خرید ${fmt(bb.buy)}` : ''}</small></span>
+        <span class="lbl">${d.title}${sub}</span>
         <span class="val">${tomans(coinPrice(key))}</span>
       </div>`);
   }
 
+  $('parsian-meta').textContent = useLive() ? rateCaption({ src: state.LIVE.src, at: state.LIVE.at })
+    : manualRateCaption('نرخ دستی', state.S.geram18At);
   const pw = $('parsianRates');
   pw.innerHTML = E.PERSIAN_SOTS.map(sot => `
     <div class="rate-row">
@@ -185,7 +195,7 @@ export function renderSell() {
       <div class="line"><span>ارزش کل</span><span>${fmtT(s.value)}</span></div>
       <div class="line neg"><span>اجرت صرافی (${fa(fmt2(fee))}٪)</span><span>${fmtT(s.fee)}</span></div>
       <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmtT(s.netPerGram)}</span></div>
-      <div class="line total"><span>مبلغی که دستتان می‌رسد</span><span>${fmtT(s.net)} تومان</span></div>`;
+      <div class="line total"><span>مبلغ دریافتی</span><span>${fmtT(s.net)} تومان</span></div>`;
   } else res.hidden = true;
 }
 

@@ -74,6 +74,10 @@ nav.tabs button.active::before { content: ""; position: absolute; top: 0; width:
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
   padding: 14px 16px; margin-bottom: 12px; }
 .card h2 { font-size: .95rem; font-weight: 700; margin-bottom: 10px; color: var(--gold); }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin-bottom: 10px; }
+.card-head h2 { margin-bottom: 0; }
+.card-meta { font-size: .72rem; color: var(--muted); margin-inline-start: auto; text-align: left; white-space: nowrap; }
+.card-meta:empty { display: none; }
 .card h2 small { color: var(--muted); font-weight: 400; font-size: .75rem; margin-inline-start: 6px; }
 
 /* نرخ‌ها */
@@ -229,3 +233,6 @@ nav.tabs button.active .ic { background: rgba(212,169,67,.16); padding: 0; }
 .chart-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 8px;
   font-size: .72rem; color: var(--muted); }
 .chart-meta .chart-change { font-weight: 700; }
+.chart-range { display: inline-flex; align-items: center; gap: 12px; }
+.chart-range > span { display: inline-flex; align-items: center; gap: 3px; direction: ltr; font-weight: 700; }
+.chart-range .i { width: 13px; height: 13px; stroke-width: 2.6; }

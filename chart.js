@@ -38,10 +38,12 @@ function dayLabel(t) {
 function renderChart(points) {
   const svg = $('goldChart');
   const meta = $('chart-meta');
+  const days = $('chart-days');
   const pts = recent(points);
   if (pts.length < 2) {
     svg.innerHTML = '';
     svg.hidden = true;
+    days.textContent = '';
     meta.textContent = 'نمودار بعد از ثبت چند نرخ تازه پر می‌شود.';
     return;
   }
@@ -70,10 +72,13 @@ function renderChart(points) {
     <polygon points="${area}" fill="url(#chartFill)"/>
     <polyline points="${line}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3.2" fill="var(--gold)"/>`;
+  days.textContent = `${dayLabel(first[0])} تا ${dayLabel(last[0])}`;
   meta.innerHTML = `
-    <span class="chart-range">بیشترین ${fmt(max)} · کمترین ${fmt(min)}</span>
-    <span class="chart-change ${change > 0 ? 'pos' : change < 0 ? 'neg' : ''}">${changeText}</span>
-    <span class="chart-days">${dayLabel(first[0])} تا ${dayLabel(last[0])}</span>`;
+    <span class="chart-range">
+      <span class="chart-max pos" title="بیشترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>${fmt(max)}</span>
+      <span class="chart-min neg" title="کمترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>${fmt(min)}</span>
+    </span>
+    <span class="chart-change ${change > 0 ? 'pos' : change < 0 ? 'neg' : ''}">${changeText}</span>`;
 }
 
 export function renderChartFromCache() {

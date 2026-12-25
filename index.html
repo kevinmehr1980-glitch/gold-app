@@ -13,7 +13,7 @@
 <title>طلا‌یاب — نرخ طلا، سکه، دلار و درهم</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="image" href="images/intro.webp">
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body class="loading">
 <div class="intro" id="intro" role="button" tabindex="0" aria-label="ورود به طلایاب">
@@ -47,27 +47,42 @@
       <div class="hero-meta" id="hero-meta"></div>
     </div>
     <div class="card">
-      <h2>نمودار هفتگی <small>گرم ۱۸ عیار</small></h2>
+      <div class="card-head">
+        <h2>نمودار هفتگی <small>گرم ۱۸ عیار</small></h2>
+        <span class="card-meta" id="chart-days"></span>
+      </div>
       <svg id="goldChart" class="chart" viewBox="0 0 320 132" role="img" aria-label="نمودار هفتگی قیمت هر گرم طلای ۱۸ عیار"></svg>
       <div class="chart-meta" id="chart-meta"></div>
     </div>
     <div class="card" id="mithqalCard" hidden>
-      <h2>مظنه <small>هر مثقال</small></h2>
+      <div class="card-head">
+        <h2>مظنه</h2>
+        <span class="card-meta" id="mithqal-meta"></span>
+      </div>
       <div class="rate-row">
-        <span class="lbl">مظنه<small class="rate-meta" id="mithqal-meta"></small></span>
+        <span class="lbl">هر مثقال</span>
         <span class="val" id="mithqal-price"></span>
       </div>
     </div>
     <div class="card" id="fxCard" hidden>
-      <h2>ارز <small>به تومان</small></h2>
+      <div class="card-head">
+        <h2>ارز <small>به تومان</small></h2>
+        <span class="card-meta" id="fx-meta"></span>
+      </div>
       <div id="fxRates"></div>
     </div>
     <div class="card">
-      <h2>سکه‌های بانک مرکزی <small>قیمت بازار</small></h2>
+      <div class="card-head">
+        <h2>سکه‌های بانک مرکزی <small>قیمت بازار</small></h2>
+        <span class="card-meta" id="coin-meta"></span>
+      </div>
       <div id="coinRates"></div>
     </div>
     <div class="card">
-      <h2>سکه پارسیان <small>بر پایه گرم ۱۸</small></h2>
+      <div class="card-head">
+        <h2>سکه پارسیان <small>بر پایه گرم ۱۸</small></h2>
+        <span class="card-meta" id="parsian-meta"></span>
+      </div>
       <div id="parsianRates"></div>
     </div>
     <button class="btn sec" id="refreshBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 00-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0014.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><span>به‌روزرسانی نرخ</span></button>
@@ -207,6 +222,6 @@
 </nav>
 
 <script src="engine.js?v=9"></script>
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>
