@@ -6,7 +6,7 @@ import { setInput, setFieldError, initFieldErrors } from './input.js';
 import { saveSettings, storageRemove } from './storage.js';
 import { defaultCoinPrice } from './rates.js';
 import { refreshLive } from './live.js';
-import { renderAll, renderSell } from './render.js';
+import { renderAll } from './render.js';
 import { initCoinType } from './coin.js';
 import { ICON_OK, ICON_WARN, ICON_SAVE } from './icons.js';
 import { syncBackgroundAlerts } from './alerts.js';
@@ -23,9 +23,8 @@ export function connectLabels() {
   });
 }
 export function initSettings() {
-  for (const k of ['mazaneh', 'abshode', 'ojrat', 'sood', 'tax', 'fee']) setInput('set-' + k, state.S[k]);
+  for (const k of ['geram18', 'ojrat', 'sood', 'tax', 'fee']) setInput('set-' + k, state.S[k]);
   initMode();
-  initAbshodeMode();
   $('set-coins').innerHTML = Object.keys(E.COINS).map(k => `
     <div class="field"><label for="set-coin-${k}">${E.COINS[k].title}</label>
       <input type="text" id="set-coin-${k}" inputmode="decimal"></div>`).join('');
@@ -40,14 +39,6 @@ function initMode() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
 }
-function initAbshodeMode() {
-  document.querySelectorAll('#set-abshode-mode .opt').forEach(b => {
-    const on = b.dataset.v === state.S.abshodeMode;
-    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-  });
-  $('set-abshode').disabled = state.S.abshodeMode === 'derived';
-  $('set-abshode').title = state.S.abshodeMode === 'derived' ? 'برای ویرایش، اول حالت دستی را انتخاب کنید' : 'نرخ دستی آب‌شده';
-}
 function collectSettings() {
   const next = cloneData(state.S);
   const read = (id, min, max, current) => {
@@ -58,14 +49,12 @@ function collectSettings() {
     setFieldError(el, valid ? '' : 'این عدد خیلی بزرگ یا خیلی کوچک است.');
     return valid ? n : null;
   };
-  next.mazaneh = read('set-mazaneh', 1, 1e12, state.S.mazaneh);
-  next.abshode = read('set-abshode', 1, 1e11, state.S.abshode);
+  next.geram18 = read('set-geram18', 1, 1e12, state.S.geram18);
   for (const k of ['ojrat', 'sood', 'tax', 'fee']) next[k] = read('set-' + k, 0, 100, state.S[k]);
   for (const k of Object.keys(E.COINS)) next.coins[k] = read('set-coin-' + k, 1, 1e12, state.S.coins[k]);
-  const values = [next.mazaneh, next.abshode, next.ojrat, next.sood, next.tax, next.fee, ...Object.values(next.coins)];
+  const values = [next.geram18, next.ojrat, next.sood, next.tax, next.fee, ...Object.values(next.coins)];
   if (values.some(v => v === null)) return false;
-  next.mazanehAt = next.mazaneh === state.S.mazaneh ? state.S.mazanehAt : Date.now();
-  next.abshodeAt = next.abshode === state.S.abshode ? state.S.abshodeAt : Date.now();
+  next.geram18At = next.geram18 === state.S.geram18 ? state.S.geram18At : Date.now();
   state.S = next;
   return true;
 }
@@ -93,14 +82,7 @@ export function initSettingsEvents() {
     syncBackgroundAlerts();
     refreshLive();
   });
-  $('set-abshode-mode').addEventListener('click', e => {
-    const b = e.target.closest('.opt'); if (!b) return;
-    state.S.abshodeMode = b.dataset.v === 'derived' ? 'derived' : 'manual';
-    saveSettings(state.S);
-    initAbshodeMode();
-    renderAll();
-  });
-  $('set-abshode').addEventListener('input', renderSell);
+  $('set-geram18').addEventListener('input', renderAll);
   $('refreshBtn').addEventListener('click', () => { state.lastLiveAttempt = 0; refreshLive(); });
   $('resetBtn').addEventListener('click', () => {
     state.S = cloneData(DEFAULTS);

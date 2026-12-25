@@ -1,7 +1,7 @@
 /* =========================================================
  * موتور محاسبه طلا و سکه — مستقل از رابط کاربری
+ * همه محاسبه‌ها بر پایه قیمت هر گرم طلای ۱۸ عیار است.
  * این فایل هیچ وابستگی به DOM ندارد و در مرورگر و Node اجرا می‌شود.
- * بعداً همین فرمول‌ها عیناً به نسخه موبایل (Flutter/Capacitor) منتقل می‌شوند.
  * ========================================================= */
 
 'use strict';
@@ -10,6 +10,7 @@
 const CONST = {
   MESGHAL_GRAMS: 4.6083,   // هر مثقال = ۴٫۶۰۸۳ گرم
   MAZANEH_KARAT: 17,       // مظنه بر مبنای طلای ۱۷ عیار است
+  KARAT: 18,               // عیار مبنای همه محاسبه‌ها
   OUNCE_GRAMS: 31.1035,    // یک اونس تروی
 };
 
@@ -24,71 +25,52 @@ const COINS = {
 };
 
 /**
- * محاسبه نرخ‌های پایه از مظنه.
- * مظنه = قیمت هر مثقال (تومان)؛ مبنای محاسبه است و گرم ۱۷ به‌عنوان محصول وجود ندارد
+ * تبدیل مظنه (قیمت هر مثقال ۱۷ عیار) به قیمت هر گرم ۱۸ عیار.
  * گرم ۱۸ = (مظنه ÷ ۴٫۶۰۸۳) × (۱۸ ÷ ۱۷)
- * گرم ۲۴ = گرم ۱۸ ÷ ۰٫۷۵
  */
 function ratesFromMazaneh(mazaneh) {
-  const perGramBase = mazaneh / CONST.MESGHAL_GRAMS;
-  const geram18 = perGramBase * (18 / CONST.MAZANEH_KARAT);
-  const geram24 = geram18 / 0.75;
-  return { geram18, geram24, mazaneh };
+  const geram18 = (mazaneh / CONST.MESGHAL_GRAMS) * (CONST.KARAT / CONST.MAZANEH_KARAT);
+  return { geram18, mazaneh };
 }
 
-/** نرخ‌ها از قیمت گرم ۱۸ عیار (منبع خودکار): گرم ۲۴ و مظنه معادل */
+/** نرخ پایه از قیمت هر گرم ۱۸ عیار */
 function ratesFromGeram18(geram18) {
-  const geram24 = geram18 / 0.75;
-  const mazaneh = geram18 * (CONST.MAZANEH_KARAT / 18) * CONST.MESGHAL_GRAMS;
-  return { geram18, geram24, mazaneh };
-}
-
-/** قیمت هر گرم در عیار دلخواه بر اساس نرخ گرم ۲۴ عیار */
-function pricePerGram(geram24, karat) {
-  return geram24 * (karat / 24);
+  return { geram18 };
 }
 
 /**
- * محاسبه خرید طلا از صرافی (طلای نو).
+ * محاسبه خرید طلا از صرافی (طلای نو ۱۸ عیار).
  * ojratPct و soodPct درصد هستند (مثلاً ۷ یعنی ۷٪).
  * مالیات فقط روی (اجرت + سود) اعمال می‌شود، نه روی ارزش ذاتی طلا.
  * عرف بازار: سود فروشنده روی (ارزش طلا + اجرت) محاسبه می‌شود.
  */
-function buyGold({ weight, karat, geram24, ojratPct, soodPct, taxPct }) {
-  const perGram = pricePerGram(geram24, karat);
-  const base = weight * perGram;              // ارزش ذاتی
+function buyGold({ weight, geram18, ojratPct, soodPct, taxPct }) {
+  const base = weight * geram18;              // ارزش ذاتی
   const ojrat = base * (ojratPct / 100);      // اجرت ساخت
   const sood = (base + ojrat) * (soodPct / 100); // سود فروشنده
   const tax = (ojrat + sood) * (taxPct / 100);   // مالیات ارزش افزوده
   const total = base + ojrat + sood + tax;
   return {
-    perGram, base, ojrat, sood, tax, total,
+    perGram: geram18, base, ojrat, sood, tax, total,
     perGramTotal: weight > 0 ? total / weight : 0,
   };
 }
 
-/** با X تومان چند گرم می‌شود خرید؟ (حالت معکوس خرید صرافی) */
-function gramsForBudget({ budget, karat, geram24, ojratPct, soodPct, taxPct }) {
-  // ضریب جمعی روی هر گرم
-  const perGram = pricePerGram(geram24, karat);
+/** با X تومان چند گرم طلای ۱۸ عیار می‌شود خرید؟ (حالت معکوس خرید صرافی) */
+function gramsForBudget({ budget, geram18, ojratPct, soodPct, taxPct }) {
   const factor = 1 + (ojratPct / 100)
     + ((1 + ojratPct / 100) * (soodPct / 100))
     + ((ojratPct / 100 + (1 + ojratPct / 100) * (soodPct / 100)) * (taxPct / 100));
-  const perGramTotal = perGram * factor;
+  const perGramTotal = geram18 * factor;
   return { grams: perGramTotal > 0 ? budget / perGramTotal : 0, perGramTotal };
 }
 
 /**
- * محاسبه فروش طلای دست‌دوم / آب‌شده به صرافی.
- * ارزش = وزن × (عیار ÷ ۲۴) × نرخ گرم ۲۴
- * اجرت صرافی (feePct) کسر می‌شود.
- * اگر نرخ آب‌شده مستقیم داده شود (نرخ هر گرم طلای خالص)، از همان استفاده می‌کنیم.
+ * محاسبه فروش طلای ۱۸ عیار به صرافی.
+ * ارزش = وزن × نرخ هر گرم ۱۸ عیار؛ اجرت صرافی (feePct) کسر می‌شود.
  */
-function sellGold({ weight, karat, geram24, abshodeRate, feePct }) {
-  const pureRate = abshodeRate != null && abshodeRate > 0
-    ? abshodeRate
-    : geram24;
-  const value = weight * (karat / 24) * pureRate;
+function sellGold({ weight, geram18, feePct }) {
+  const value = weight * geram18;
   const fee = value * (feePct / 100);
   const net = value - fee;
   return { value, fee, net, netPerGram: weight > 0 ? net / weight : 0 };
@@ -114,11 +96,12 @@ for (const sot of PERSIAN_SOTS) {
 
 /**
  * محاسبه خرید سکه.
- * ارزش طلای هر سکه = وزن × خلوص × نرخ گرم ۲۴؛ مبلغ کل = قیمت بازار × تعداد
+ * ارزش طلای هر سکه بر پایه قیمت گرم ۱۸ عیار = وزن × (خلوص ÷ ۰٫۷۵) × نرخ گرم ۱۸
+ * مبلغ کل = قیمت بازار × تعداد
  */
-function coinDeal({ price, count, coinKey, geram24 }) {
+function coinDeal({ price, count, coinKey, geram18 }) {
   const c = COINS[coinKey] || PARSIAN[coinKey];
-  const intrinsicEach = c.weight * c.purity * geram24;
+  const intrinsicEach = c.weight * (c.purity / 0.75) * geram18;
   const intrinsic = intrinsicEach * count;
   const total = price * count;
   return { title: c.title, intrinsicEach, intrinsic, total };
@@ -134,8 +117,8 @@ function convertUnits({ value, from, to }) {
 
 // خروجی برای Node (تست) و مرورگر
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CONST, COINS, PARSIAN, PERSIAN_SOTS, ratesFromMazaneh, ratesFromGeram18, pricePerGram, buyGold, gramsForBudget, sellGold, parsianPrice, coinDeal, convertUnits };
+  module.exports = { CONST, COINS, PARSIAN, PERSIAN_SOTS, ratesFromMazaneh, ratesFromGeram18, buyGold, gramsForBudget, sellGold, parsianPrice, coinDeal, convertUnits };
 }
 if (typeof window !== 'undefined') {
-  window.GoldEngine = { CONST, COINS, PARSIAN, PERSIAN_SOTS, ratesFromMazaneh, ratesFromGeram18, pricePerGram, buyGold, gramsForBudget, sellGold, parsianPrice, coinDeal, convertUnits };
+  window.GoldEngine = { CONST, COINS, PARSIAN, PERSIAN_SOTS, ratesFromMazaneh, ratesFromGeram18, buyGold, gramsForBudget, sellGold, parsianPrice, coinDeal, convertUnits };
 }

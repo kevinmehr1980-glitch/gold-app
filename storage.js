@@ -18,13 +18,13 @@ export function loadSettings() {
     const s = JSON.parse(storageGet(LS_KEY) || 'null');
     if (!s || typeof s !== 'object') return d;
     const n = (v, min, max, fallback) => validNumber(v, min, max) ?? fallback;
-    d.mazaneh = n(s.mazaneh, 1, 1e12, d.mazaneh);
-    d.abshode = n(s.abshode, 1, 1e11, d.abshode);
+    // نسخه‌های قبلی مظنه (هر مثقال) ذخیره می‌کردند؛ همان را به قیمت گرم ۱۸ تبدیل می‌کنیم.
+    const fromMazaneh = validNumber(s.mazaneh, 1, 1e12) != null
+      ? (s.mazaneh / 4.6083) * (18 / 17) : null;
+    d.geram18 = n(s.geram18, 1, 1e12, n(fromMazaneh, 1, 1e12, d.geram18));
     for (const k of ['ojrat', 'sood', 'tax', 'fee']) d[k] = n(s[k], 0, 100, d[k]);
     for (const k of Object.keys(d.coins)) d.coins[k] = n(s.coins && s.coins[k], 1, 1e12, d.coins[k]);
-    d.mazanehAt = validTime(s.mazanehAt);
-    d.abshodeAt = validTime(s.abshodeAt);
-    d.abshodeMode = s.abshodeMode === 'derived' ? 'derived' : 'manual';
+    d.geram18At = validTime(s.geram18At) ?? validTime(s.mazanehAt);
     if (typeof s.auto === 'boolean') d.auto = s.auto;
   } catch (e) { /* JSON خراب یا حافظه در دسترس نیست → مقادیر امن پیش‌فرض */ }
   return d;

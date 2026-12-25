@@ -223,3 +223,9 @@ nav.tabs button.active .ic { background: rgba(212,169,67,.16); padding: 0; }
   .intro-brand { animation: none; }
   .intro-loader i { animation: none; opacity: .8; }
 }
+/* نمودار هفتگی گرم ۱۸ عیار */
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart[hidden] { display: none; }
+.chart-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 8px;
+  font-size: .72rem; color: var(--muted); }
+.chart-meta .chart-change { font-weight: 700; }

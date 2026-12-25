@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#0f1115",
   "theme_color": "#0f1115",
-  "description": "نرخ طلا، سکه، دلار و درهم و حساب خرید و فروش طلا با اجرت، سود و مالیات",
+  "description": "نرخ طلا، سکه، دلار و درهم و حساب خرید و فروش طلای ۱۸ عیار با اجرت، سود و مالیات",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

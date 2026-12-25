@@ -31,7 +31,7 @@ export function renderCoin() {
   const res = $('coin-result');
   if (price === null || !validCount) { showError(res, 'قیمت را درست وارد کنید و تعداد هم باید عددی صحیح و حداقل ۱ باشد.'); }
   else if (price > 0) {
-    const d = E.coinDeal({ price, count, coinKey: key, geram24: rates().geram24 });
+    const d = E.coinDeal({ price, count, coinKey: key, geram18: rates().geram18 });
     res.hidden = false;
     res.innerHTML = `
       <div class="line dim"><span>ارزش طلای هر سکه</span><span>${fmt(d.intrinsicEach)}</span></div>

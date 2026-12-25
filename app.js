@@ -4,6 +4,7 @@ import { $ } from './util.js';
 import { loadSettings, loadLive } from './storage.js';
 import { groupNumericInput } from './input.js';
 import { renderBuy, renderSell, renderAll } from './render.js';
+import { renderChartFromCache, refreshHistory } from './chart.js';
 import { initCoinType, initCoinEvents } from './coin.js';
 import { startLive } from './live.js';
 import { initSettings, initSettingsEvents } from './settings.js';
@@ -20,9 +21,9 @@ state.LIVE = loadLive();
 document.addEventListener('input', e => {
   if (e.target.matches('.app input[inputmode="decimal"], .app input[inputmode="numeric"]')) groupNumericInput(e.target);
 });
-['b-weight', 'b-unit', 'b-karat', 'b-ojrat', 'b-sood', 'b-tax', 'b-budget']
+['b-weight', 'b-unit', 'b-ojrat', 'b-sood', 'b-tax', 'b-budget']
   .forEach(id => $(id).addEventListener('input', renderBuy));
-['s-weight', 's-karat', 's-fee'].forEach(id => $(id).addEventListener('input', renderSell));
+['s-weight', 's-fee'].forEach(id => $(id).addEventListener('input', renderSell));
 initCoinEvents();
 initSettingsEvents();
 
@@ -45,6 +46,8 @@ initShare();
 initUpdate();
 document.querySelectorAll('.app input[inputmode="decimal"], .app input[inputmode="numeric"]').forEach(groupNumericInput);
 renderAll();
+renderChartFromCache();
+refreshHistory();
 startLive();
 
 // ثبت Service Worker برای حالت آفلاین (فقط روی http/https)

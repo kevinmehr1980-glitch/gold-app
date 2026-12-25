@@ -13,7 +13,7 @@
 <title>طلا‌یاب — نرخ طلا، سکه، دلار و درهم</title>
 <link rel="manifest" href="trial-manifest.json">
 <link rel="preload" as="image" href="images/intro.webp">
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=24">
 <link rel="stylesheet" href="trial.css?v=1">
 </head>
 <body class="loading trial-checking">
@@ -48,9 +48,9 @@
       <div class="hero-meta" id="hero-meta"></div>
     </div>
     <div class="card">
-      <h2>طلا <small>خودکار یا دستی</small></h2>
-      <div class="rate-row"><span class="lbl">مظنه (هر مثقال)<small class="rate-meta" id="r-mazaneh-meta"></small></span><span class="val" id="r-mazaneh"></span></div>
-      <div class="rate-row"><span class="lbl">گرم ۲۴ عیار<small class="rate-meta" id="r-g24-meta"></small></span><span class="val" id="r-g24"></span></div>
+      <h2>نمودار هفتگی <small>گرم ۱۸ عیار</small></h2>
+      <svg id="goldChart" class="chart" viewBox="0 0 320 132" role="img" aria-label="نمودار هفتگی قیمت هر گرم طلای ۱۸ عیار"></svg>
+      <div class="chart-meta" id="chart-meta"></div>
     </div>
     <div class="card" id="fxCard" hidden>
       <h2>ارز <small>به تومان</small></h2>
@@ -72,28 +72,18 @@
   <!-- ============ تب خرید طلا ============ -->
   <section class="tab-page" id="page-buy">
     <div class="card">
-      <h2>خرید طلا از صرافی</h2>
-      <div class="field">
-        <label>وزن</label>
-        <input type="text" id="b-weight" inputmode="decimal" min="0" step="any" placeholder="مثلاً ۵٫۲۵">
-      </div>
+      <h2>خرید طلای ۱۸ عیار از صرافی</h2>
       <div class="row2">
+        <div class="field">
+          <label>وزن</label>
+          <input type="text" id="b-weight" inputmode="decimal" min="0" step="any" placeholder="مثلاً ۵٫۲۵">
+        </div>
         <div class="field">
           <label>واحد</label>
           <select id="b-unit">
             <option value="gram">گرم</option>
             <option value="mesghal">مثقال (۴٫۶۰۸۳ گرم)</option>
             <option value="sot">سوت (۱۰۰۰ سوت = ۱ گرم)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>عیار</label>
-          <select id="b-karat">
-            <option value="18" selected>۱۸ عیار</option>
-            <option value="24">۲۴ عیار (آب‌شده)</option>
-            <option value="21">۲۱ عیار</option>
-            <option value="22">۲۲ عیار</option>
-            <option value="14">۱۴ عیار</option>
           </select>
         </div>
       </div>
@@ -104,9 +94,7 @@
       </div>
       <div id="b-rate-note" class="rate-note" role="status"></div>
       <div class="result" id="buy-result" hidden></div>
-      <div class="hint">
-        مالیات فقط روی اجرت و سود حساب می‌شود. فروشنده هم سودش را از ارزش طلا به‌علاوه‌ی اجرت می‌گیرد. نرخ‌ها را هم از تب «تنظیمات» می‌توانید عوض کنید.
-      </div>
+      <div class="hint">مالیات فقط روی اجرت و سود حساب می‌شود.</div>
     </div>
     <div class="card">
       <h2>با این بودجه چند گرم می‌شود خرید؟</h2>
@@ -118,28 +106,16 @@
     </div>
   </section>
 
-  <!-- ============ تب فروش آب‌شده ============ -->
+  <!-- ============ تب فروش ============ -->
   <section class="tab-page" id="page-sell">
     <div class="card">
-      <h2>فروش طلای آب‌شده به صرافی</h2>
+      <h2>فروش طلای ۱۸ عیار به صرافی</h2>
       <div class="row2">
         <div class="field"><label>وزن (گرم)</label><input type="text" id="s-weight" inputmode="decimal" min="0" step="any"></div>
-        <div class="field">
-          <label>عیار</label>
-          <select id="s-karat">
-            <option value="18" selected>۱۸ عیار</option>
-            <option value="24">۲۴ عیار (خالص)</option>
-            <option value="21">۲۱ عیار</option>
-            <option value="22">۲۲ عیار</option>
-            <option value="14">۱۴ عیار</option>
-          </select>
-        </div>
+        <div class="field"><label>اجرت صرافی ٪</label><input type="text" id="s-fee" inputmode="decimal" min="0" step="any"></div>
       </div>
-      <div class="field"><label>اجرت صرافی ٪ (کسر از فروش)</label><input type="text" id="s-fee" inputmode="decimal" min="0" step="any"></div>
       <div id="s-rate-note" class="rate-note" role="status"></div>
-      <div id="s-rate-warning" class="hint warning" role="alert" hidden></div>
       <div class="result" id="sell-result" hidden></div>
-      <div class="hint">ارزش = وزن × (عیار ÷ ۲۴) × نرخ آب‌شده. نرخ آب‌شده از تب «تنظیمات» می‌آید و پیش‌فرضش دستی است؛ اگر «محاسبه از گرم ۲۴» را بزنید، همان نرخ گرم ۲۴ حساب می‌شود.</div>
     </div>
   </section>
 
@@ -172,22 +148,11 @@
         <button type="button" class="opt" data-v="auto">خودکار (اینترنت)</button>
         <button type="button" class="opt" data-v="manual">دستی</button>
       </div>
-      <div class="hint">از این نرخ‌ها فقط گرم ۱۸، سکه امامی و ارزها خودکار به‌روز می‌شوند. بقیه یا از همین‌ها حساب می‌شوند یا دستی‌اند. ساعت به‌روزرسانی هر نرخ کنار خودش نوشته شده. بدون اینترنت، برنامه آخرین نرخ ذخیره‌شده (که برچسب قدیمی دارد) یا نرخ دستی را نشان می‌دهد.</div>
+      <div class="hint">در حالت خودکار نرخ‌ها از اینترنت به‌روز می‌شوند؛ بدون اینترنت، آخرین نرخ ذخیره‌شده یا نرخ دستی نمایش داده می‌شود.</div>
     </div>
     <div class="card">
-      <h2>نرخ‌های پایه و نرخ آب‌شده</h2>
-      <div class="field"><label>مظنه — هر مثقال (تومان)</label><input type="text" id="set-mazaneh" inputmode="decimal"></div>
-      <div id="mazaneh-warning" class="hint warning" role="alert" hidden></div>
-      <div class="field">
-        <label for="set-abshode">نرخ آب‌شده — هر گرم طلای خالص (تومان)</label>
-        <div class="opts" id="set-abshode-mode" aria-label="منبع نرخ آب‌شده">
-          <button type="button" class="opt on" data-v="manual" aria-pressed="true">دستی</button>
-          <button type="button" class="opt" data-v="derived" aria-pressed="false">محاسبه از گرم ۲۴</button>
-        </div>
-        <input type="text" id="set-abshode" inputmode="decimal">
-      </div>
-      <div id="abshode-warning" class="hint warning" role="alert" hidden></div>
-      <div class="hint">گرم ۱۸ و ۲۴ از روی مظنه حساب می‌شوند. نرخ آب‌شده پیش‌فرض دستی است؛ اگر می‌خواهید با گرم ۲۴ محاسباتی یکی باشد، «محاسبه از گرم ۲۴» را انتخاب کنید. ساعت تغییر نرخ دستی ذخیره می‌شود و در نتیجه‌ها می‌آید.</div>
+      <h2>نرخ دستی گرم ۱۸ عیار</h2>
+      <div class="field"><label for="set-geram18">قیمت هر گرم ۱۸ عیار (تومان)</label><input type="text" id="set-geram18" inputmode="decimal"></div>
     </div>
     <div class="card">
       <h2>قیمت سکه‌های بانک مرکزی (تومان)</h2>
@@ -214,7 +179,7 @@
         <div class="field"><label for="al-coin-lo">سکه امامی: پایین‌تر از</label><input type="text" id="al-coin-lo" inputmode="decimal"></div>
       </div>
       <button class="btn sec" id="alertBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره هشدارها</span></button>
-      <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند. اگر یک آستانه را خالی بگذارید، برای آن هشداری نمی‌گیرید.</div>
+      <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند؛ آستانه‌ای را که خالی بگذارید، هشداری برایش نمی‌گیرید.</div>
     </div>
     <button class="btn" id="saveBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره تنظیمات</span></button>
     <button class="btn sec" id="resetBtn">بازگرداندن به مقادیر پیش‌فرض</button>
@@ -235,7 +200,7 @@
   <button data-tab="settings"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></span>تنظیمات</button>
 </nav>
 
-<script src="engine.js?v=7"></script>
-<script type="module" src="trial.js?v=2"></script>
+<script src="engine.js?v=8"></script>
+<script type="module" src="trial.js?v=4"></script>
 </body>
 </html>

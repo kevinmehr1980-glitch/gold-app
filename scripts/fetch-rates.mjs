@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'data/rates.json');
+const HISTORY = resolve(ROOT, 'data/history.json');
+const HISTORY_DAYS = 8;
 const HOME = 'https://www.bonbast.com/';
 const JSON_URL = 'https://www.bonbast.com/json';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -120,6 +122,24 @@ function build(data) {
   return out;
 }
 
+// تاریخچه یک‌ساعته قیمت گرم ۱۸ عیار برای نمودار هفتگی: [زمان میلی‌ثانیه، قیمت تومان]
+async function appendHistory(out) {
+  const at = Date.parse(out.fetchedAt);
+  const g = num(out.gold18);
+  if (!Number.isFinite(at) || g == null) return;
+  let points = [];
+  try {
+    const prev = JSON.parse(await readFile(HISTORY, 'utf8'));
+    if (Array.isArray(prev.points)) points = prev.points.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  } catch { /* اولین بار */ }
+  const hour = Math.floor(at / 3600000);
+  const last = points[points.length - 1];
+  if (last && Math.floor(last[0] / 3600000) === hour) points[points.length - 1] = [at, Math.round(g)];
+  else points.push([at, Math.round(g)]);
+  const cutoff = at - HISTORY_DAYS * 86400000;
+  points = points.filter(p => p[0] >= cutoff).sort((a, b) => a[0] - b[0]);
+  await writeFile(HISTORY, JSON.stringify({ points }) + '\n', 'utf8');
+}
 async function main() {
   let out;
   try {
@@ -133,6 +153,7 @@ async function main() {
   }
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(out, null, 1) + '\n', 'utf8');
+  await appendHistory(out);
   console.log('wrote', OUT, 'usd', out.usd, 'gold18', out.gold18, 'emami', out.emami, 'siteTime', out.siteTime);
 }
 

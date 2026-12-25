@@ -1,33 +1,14 @@
 /* نرخ‌های مشتق، هشدارهای نرخ و برچسب زمان به‌روزرسانی */
 import { state } from './config.js';
 import { validTime } from './util.js';
-import { fa, fmt2, stampFa } from './format.js';
+import { stampFa } from './format.js';
 
 const E = window.GoldEngine;
 
-// حالت خودکار: گرم ۱۸ از فید؛ نرخ آب‌شده از تنظیم دستی (فید آب‌شده ندارد)
+// همه نرخ‌ها بر پایه قیمت هر گرم طلای ۱۸ عیار هستند: خودکار از فید یا دستی از تنظیمات
 export function useLive() { return state.S.auto && !!state.LIVE; }
 export function rates() {
-  const { S, LIVE } = state;
-  const r = useLive() ? E.ratesFromGeram18(LIVE.geram18) : E.ratesFromMazaneh(S.mazaneh);
-  // انتخاب صریح کاربر؛ حذف اجباری نرخ دستی برای تعطیلات و بازارهای بدون فید انجام نمی‌شود.
-  r.abshode = S.abshodeMode === 'derived' ? r.geram24 : S.abshode;
-  return r;
-}
-export function abshodeWarning(r) {
-  if (state.S.abshodeMode !== 'manual' || !(r.geram24 > 0)) return '';
-  const deviation = (r.abshode - r.geram24) / r.geram24 * 100;
-  return Math.abs(deviation) > 10
-    ? `نرخ آب‌شده ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بیشتر' : 'کمتر'} از گرم ۲۴ محاسباتی است. صفر اضافه یا اشتباه تایپی را بررسی کنید.`
-    : '';
-}
-// هر نرخ دستی با گرم ۲۴ مقایسه می‌شود تا صفر اضافه بی‌سروصدا وارد محاسبه نشود.
-export function mazanehWarning(r) {
-  if (useLive() || !(r.abshode > 0)) return '';
-  const deviation = (r.geram18 - r.abshode * 0.75) / (r.abshode * 0.75) * 100;
-  return Math.abs(deviation) > 40
-    ? `مظنه ${fa(fmt2(Math.abs(deviation)))}٪ ${deviation > 0 ? 'بالاتر' : 'پایین‌تر'} از چیزی است که از نرخ آب‌شده درمی‌آید. صفر اضافه یا اشتباه تایپی را بررسی کنید.`
-    : '';
+  return E.ratesFromGeram18(useLive() ? state.LIVE.geram18 : state.S.geram18);
 }
 export function coinPrice(key) {
   // مبنای اصلی برای همه سکه‌ها؛ در نبود آن امامی از پشتیبان و بقیه از تنظیمات
@@ -71,10 +52,5 @@ export function manualRateCaption(label, at) {
   return label + ' · ' + (validTime(at) == null ? 'زمان ثبت مشخص نیست' : 'ثبت در ' + stampFa(at));
 }
 export function goldRateCaption() {
-  return useLive() ? rateCaption({ src: state.LIVE.src, at: state.LIVE.at }) : manualRateCaption('مظنه دستی', state.S.mazanehAt);
-}
-export function abshodeRateCaption() {
-  return state.S.abshodeMode === 'derived'
-    ? 'محاسبه از گرم ۲۴ · ' + goldRateCaption()
-    : manualRateCaption('آب‌شده دستی', state.S.abshodeAt);
+  return useLive() ? rateCaption({ src: state.LIVE.src, at: state.LIVE.at }) : manualRateCaption('نرخ دستی', state.S.geram18At);
 }

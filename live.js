@@ -8,6 +8,7 @@ import { defaultCoinPrice } from './rates.js';
 import { fetchLive, usdtRate } from './net.js';
 import { renderAll, renderFx, renderStatus } from './render.js';
 import { checkAlerts } from './alerts.js';
+import { refreshHistory } from './chart.js';
 
 // اگر مقدار پیش‌فرض سکه در فیلد مانده، با تغییر نرخ هم به‌روز شود (ورودی کاربر دست نمی‌خورد)
 export function withCoinDefault(change) {
@@ -37,6 +38,7 @@ export async function refreshLive() {
     state.liveError = e && e.message === 'invalid-live-data' ? LIVE_ERROR_INVALID : LIVE_ERROR_NETWORK;
   } finally { state.liveBusy = false; document.body.classList.remove('loading'); }
   renderAll();
+  refreshHistory();
 }
 
 // تتر هر دقیقه؛ بدون درخواست همزمان تکراری

@@ -6,6 +6,7 @@ export const LS_ALERTS = 'goldyab.alerts.v1'; // آستانه‌های هشدا�
 export const BACKUP_A_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
 // نرخ‌های لحظه‌ای که GitHub Actions هر ۱۰ دقیقه در همین ریپو کامیت می‌کند
 export const RATES_URL = 'https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json';
+export const HISTORY_URL = 'https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/history.json';
 export const BACKUP_B_URL = 'https://api.priceto.day/v1/latest/irr/';
 export const USDT_URL = 'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls';
 // APP_BUILD باید با appVersionCode در twa/twa-manifest.json یکی باشد و با هر APK بالاتر برود
@@ -22,11 +23,10 @@ export const LIVE_ERROR_STORAGE = 'نرخ آمد اما ذخیره نشد؛ با
 export const LIVE_ERROR_INVALID = 'نرخ تازه منطقی نبود؛ نرخ قبلی دست‌نخورده ماند.';
 
 export const DEFAULTS = {
-  mazaneh: 114098000, mazanehAt: null,
-  abshode: 34950000, abshodeMode: 'manual', abshodeAt: null,
+  geram18: 26219000, geram18At: null,
   coins: { emami: 263320000, bahar: 260000000, baharOld: 258000000, half: 131000000, quarter: 108000000, gram: 39000000 },
   ojrat: 7, sood: 7, tax: 9, fee: 1,
-  auto: true, // نرخ خودکار اینترنتی طلا؛ آب‌شده به‌صورت پیش‌فرض دستی باقی می‌ماند
+  auto: true,
 };
 
 // binding‌های ES module فقط‌خواندنی‌اند؛ وضعیت قابل‌تغییر داخل این شیء نگهداری می‌شود.

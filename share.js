@@ -1,5 +1,4 @@
 /* اشتراک‌گذاری نرخ‌های فعلی؛ اگر اشتراک‌گذاری نبود، متن در کلیپ‌بورد کپی می‌شود */
-import { state } from './config.js';
 import { $ } from './util.js';
 import { fa, fmt, timeFa } from './format.js';
 import { rates, coinPrice } from './rates.js';
@@ -13,7 +12,6 @@ function shareText() {
   return [
     'طلایاب',
     `گرم ۱۸ عیار: ${fa(fmt(r.geram18))} تومان`,
-    `گرم ۲۴ عیار: ${fa(fmt(r.geram24))} تومان`,
     `سکه امامی: ${fa(fmt(coinPrice('emami')))} تومان`,
     `${day} · ${timeFa(now)}`,
   ].join('\n');
