@@ -1,6 +1,6 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v57';
-const MODULES = ['./app.js?v=32', './config.js', './freshness-core.js', './util.js', './storage.js', './storage-core.js', './format.js', './format-core.js', './input.js', './rates.js', './net.js', './render.js', './chart.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './alerts-core.js', './share.js', './update.js', './native.js'];
+const CACHE = 'goldyab-v58';
+const MODULES = ['./app.js?v=32', './config.js', './freshness-core.js', './util.js', './storage.js', './storage-core.js', './format.js', './format-core.js', './input.js', './rates.js', './net.js', './render.js', './chart.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './alerts-core.js', './share.js', './update.js', './update-core.js', './native.js'];
 const TRIAL = ['./trial.html', './trial.js?v=9', './trial-core.js', './trial.css?v=1', './trial-manifest.json'];
 const ASSETS = ['./', './index.html', ...TRIAL, './styles.css?v=25', './engine.js?v=10', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',

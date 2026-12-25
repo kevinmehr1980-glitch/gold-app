@@ -62,6 +62,15 @@ function goldyab_allowed_origins(): array {
     return array_values(array_filter(array_map('trim', explode(',', (string) $raw))));
 }
 
+function goldyab_security_headers(): void {
+    if (PHP_SAPI === 'cli') return;
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: no-referrer');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+}
+
 function goldyab_cors(): void {
     if (PHP_SAPI === 'cli') return;
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -72,6 +81,47 @@ function goldyab_cors(): void {
     header('Access-Control-Allow-Methods: GET, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type, X-Ingest-Token, If-None-Match');
     header('Access-Control-Max-Age: 600');
+}
+
+// محاسبه خالص تصمیم محدودیت درخواست؛ null یعنی مجاز، عدد یعنی ثانیه تا تلاش بعدی.
+function goldyab_rate_retry_after(int $hits, int $limit, int $nowSec, int $windowStart, int $window): ?int {
+    if ($limit <= 0 || $hits <= $limit) return null;
+    return max(1, $window - max(0, $nowSec - $windowStart));
+}
+
+// محدودیت ساده پنجره‌ای بر پایه DB؛ فقط REMOTE_ADDR (هدرهای X-Forwarded-* قابل جعل‌اند).
+function goldyab_rate_limit(string $scope, ?int $limit = null, int $window = 60): void {
+    if (PHP_SAPI === 'cli') return;
+    $configured = goldyab_setting('rate_limit_per_min', 'GOLDYAB_RATE_LIMIT_PER_MIN', '120');
+    $max = $limit ?? (is_numeric($configured) ? (int) $configured : 120);
+    if ($max <= 0) return;
+    $window = max(10, $window);
+    $nowSec = (int) floor(microtime(true));
+    $windowStart = intdiv($nowSec, $window) * $window;
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $bucket = hash('sha256', $scope . ':' . $ip . ':' . $window);
+    $hits = 0;
+    try {
+        $db = goldyab_db();
+        $db->prepare('INSERT INTO api_rate_limits (bucket_key, window_start, hits) VALUES (?, ?, 1)
+            ON DUPLICATE KEY UPDATE hits = hits + 1')->execute([$bucket, $windowStart]);
+        $query = $db->prepare('SELECT hits FROM api_rate_limits WHERE bucket_key = ? AND window_start = ?');
+        $query->execute([$bucket, $windowStart]);
+        $hits = (int) $query->fetchColumn();
+        if (($hits % 50) === 1) {
+            $db->prepare('DELETE FROM api_rate_limits WHERE window_start < ?')->execute([$windowStart - 2 * $window]);
+        }
+    } catch (Throwable $error) {
+        // fail-open: نبود جدول/خطای موقت DB نباید سرویس نرخ را از کار بیندازد.
+        error_log('goldyab rate limit error: ' . $error->getMessage());
+        return;
+    }
+    $retry = goldyab_rate_retry_after($hits, $max, $nowSec, $windowStart, $window);
+    if ($retry !== null) {
+        header('Retry-After: ' . $retry);
+        goldyab_error(429, 'rate_limited');
+        exit;
+    }
 }
 
 function goldyab_db(): PDO {
@@ -99,8 +149,8 @@ function goldyab_send_json($data, int $status = 200, int $cacheSeconds = 0): voi
     }
     http_response_code($status);
     goldyab_cors();
+    goldyab_security_headers();
     header('Content-Type: application/json; charset=utf-8');
-    header('X-Content-Type-Options: nosniff');
     header('X-Goldyab-Api: v1');
     if ($cacheSeconds > 0) {
         header('Cache-Control: public, max-age=' . $cacheSeconds . ', stale-while-revalidate=' . ($cacheSeconds * 5));
@@ -126,6 +176,7 @@ function goldyab_require_method(string $method = 'GET'): void {
     if ($actual === 'OPTIONS') {
         http_response_code(204);
         goldyab_cors();
+        goldyab_security_headers();
         exit;
     }
     if ($actual !== $method) {

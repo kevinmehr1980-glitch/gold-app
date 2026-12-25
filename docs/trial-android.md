@@ -19,7 +19,7 @@
 ### ریسک‌های فعلی تریال (ثبت‌شده برای فازهای ۴/۵)
 - APK کامل عمومی است و همان package ID (`com.kevinmehr.goldyab`) را دارد؛ نصب APK کامل روی تریال، محدودیت را برمی‌دارد و کسی می‌تواند مستقیم نسخه کامل را نصب کند.
 - `TrialSyncActivity` در Manifest با `exported="true"` و اسکیم `goldyab://trial` است؛ برنامه دیگر می‌تواند زمان انقضای native را تغییر دهد (هرچند قفل اصلی وب سمت کلاینت است).
-- `server/trial.php` ورودی `age` اولیه را از کلاینت می‌پذیرد و هیچ rate-limit/احراز هویت ندارد؛ شناسه دستگاه با پاک‌کردن داده/تغییر دستگاه قابل دور زدن است و سرویس‌دهی آن دستی و خارج از CI است.
+- `server/trial.php` ورودی `age` اولیه را از کلاینت می‌پذیرد؛ در فاز ۴ متد/سقف بدنه/هدرهای امنیتی/rate-limit SQLite (۶۰ درخواست در دقیقه بر پایه IP هش‌شده) اضافه شد، ولی همچنان احراز هویت قوی ندارد و شناسه دستگاه با پاک‌کردن داده/تغییر دستگاه قابل دور زدن است و سرویس‌دهی آن دستی و خارج از CI است (این تغییرات هنوز روی هاست مستقر نشده‌اند).
 - ریست بودن سه محل ذخیره در مرورگر/APK همگی سمت کلاینت و قابل دست‌کاری است؛ فقط بخشی از سنجش زمان به سرور وابسته است.
 - **رفع‌شده در فاز ۱:** `scripts/mk-trial.mjs` در مخزن است، از ریشه پروژه `trial.html` را می‌سازد، `--check` برای بررسی همگامی دارد و `repo.test.mjs` یکسان بودن خروجی ژنراتور با `trial.html` را در CI چک می‌کند.
 
@@ -29,16 +29,18 @@
   - `apk/goldyab-v18.apk` (کامل، startUrl به `index.html`)
   - `apk/goldyab-trial-v18.apk` (تریال، startUrl به `trial.html` با پارامتر `trial=1`)
 - هر دو APK از نظر اندازه یکسان ولی از نظر محتوا/هش متفاوت‌اند (SHA-256 جدا). package ID یکسان است.
-- ورک‌فلوهای `.github/workflows/build-apk.yml` و `build-trial-apk.yml` فقط `workflow_dispatch` هستند: نصب Android SDK/Java 17/Bubblewrap، آماده‌سازی keystore از Secrets (`ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD` یا bootstrap موقت)، `bubblewrap update --skipVersionUpgrade`، غیرفعال‌کردن minify، اجرای `twa/install_native_updater.py` و `bubblewrap build --skipPwaValidation`؛ خروجی به‌عنوان artifact آپلود می‌شود (انتشار Release دستی/جدا است).
+- ورک‌فلوهای `.github/workflows/build-apk.yml` و `build-trial-apk.yml` فقط `workflow_dispatch` و با `permissions: contents: read` هستند: نصب Android SDK/Java 17/Bubblewrap، بررسی هماهنگی نسخه/packageId با `node scripts/check-release.mjs`، آماده‌سازی keystore از Secrets الزامی (`ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD`؛ بدون آن‌ها بیلد fail می‌شود و هیچ کلید bootstrap ساخته/آپلود نمی‌شود)، `bubblewrap update --skipVersionUpgrade`، غیرفعال‌کردن minify، اجرای `twa/install_native_updater.py` و `bubblewrap build --skipPwaValidation`؛ سپس بررسی امضای APK با `apksigner verify --print-certs` در برابر `ANDROID_EXPECTED_CERT_SHA256`، بررسی `aapt dump badging` در برابر نسخه مورد انتظار و تولید `.apk.sha256`؛ خروجی به‌عنوان artifact آپلود می‌شود (انتشار Release دستی/جدا است).
 - `twa/install_native_updater.py` به Manifest مجوزهای `INTERNET`، `REQUEST_INSTALL_PACKAGES`، `POST_NOTIFICATIONS`، `RECEIVE_BOOT_COMPLETED` را اضافه می‌کند و Activityهای `UpdateActivity`، `AlertSyncActivity`، `TrialSyncActivity`، `UpdateInstallActivity`، سرویس `PriceAlertJobService` و receiver `UpdateReplacedReceiver` را تزریق می‌کند. همچنین splash بومی را خالی/شفاف می‌کند تا اینتروی وب مستقیم دیده شود و در `LauncherActivity` زمان‌بندی هشدارها و تزریق `did` تریال را اضافه می‌کند.
-- نسخه‌های فعلی کش/وب پس از فازهای ۱ تا ۳: `goldyab-v57`، `app.js?v=32`، `engine.js?v=10`، `trial.js?v=9`، `styles.css?v=25`.
+- نسخه‌های فعلی کش/وب پس از فازهای ۱ تا ۴: `goldyab-v58`، `app.js?v=32`، `engine.js?v=10`، `trial.js?v=9`، `styles.css?v=25`.
 
-- `UpdateActivity`:
-  - فقط URLهای `https` با دامنه‌های مجاز (GitHub Releases همین مخزن، آینه `/gold-app/apk/` روی GitHub Pages و `raw.githubusercontent.com/.../main/apk/`) را می‌پذیرد و پسوند `.apk` را الزامی می‌کند.
-  - دانلود با `HttpURLConnection`، پشتیبانی از redirect، سقف ۶۰ مگابایت، تأیید SHA-256 در صورت وجود پارامتر `sha` (از `asset.digest` در GitHub Release).
-  - نصب با `PackageInstaller` و بسته‌شدن/بازگشایی خودکار با `UpdateInstallActivity`؛ امضای ثابت PackageInstaller مانع نصب APK با امضای دیگر می‌شود.
-  - **نکته امنیتی باز:** پارامتر `sha` اختیاری است و Activity با اسکیم `goldyab://update` exported است؛ سخت‌گیری روی هش اجباری و بستن مسیر Intent خارجی در فاز ۴ بررسی شود.
-- `update.js` در وب: بررسی `RELEASE_API` (GitHub Releases latest)، مقایسه `apk-vN` با build نصب‌شده، نمایش بنر؛ در تریال (`/trial.html`) بررسی نسخه پنهان می‌شود تا نسخه کامل به کاربر تریال پیشنهاد نشود. اگر فایل release با نام `goldyab-vN.apk` باشد پیشنهاد می‌شود و APK تریال هرگز پیشنهاد نمی‌شود.
+- `UpdateActivity` (سخت‌شده در کد فاز ۴؛ نیازمند بیلد APK):
+  - فقط URLهای `https` با دامنه‌های مجاز (GitHub Releases همین مخزن، آینه `/gold-app/apk/` روی GitHub Pages و `raw.githubusercontent.com/.../main/apk/`) را می‌پذیرد، credential/پورت غیر ۴۴۳/path با `..` را رد می‌کند و پسوند `.apk` را الزامی می‌کند.
+  - هر redirect فقط به میزبان‌های مجاز (همان میزبان‌ها + `objects.githubusercontent.com` / `release-assets.githubusercontent.com`) دنبال می‌شود؛ در غیر این صورت دانلود لغو می‌شود.
+  - دانلود با `HttpURLConnection`، سقف ۶۰ مگابایت، الزام SHA-256 معتبر ۶۴ رقمی hex پیش از شروع دانلود و تطبیق اجباری هش پس از دانلود (بدون گزینه اختیاری).
+  - پیش از نصب، `verifyDownloadedApk` با `getPackageArchiveInfo` بررسی می‌کند packageId همان `com.kevinmehr.goldyab` و versionCode بالاتر از نسخه نصب‌شده باشد.
+  - نصب با `PackageInstaller` و بسته‌شدن/بازگشایی خودکار با `UpdateInstallActivity` (اکنون در Manifest `exported="false"` و برنامه با `android:usesCleartextTraffic="false"`)؛ امضای ثابت PackageInstaller مانع نصب APK با امضای دیگر می‌شود.
+  - Activity همچنان برای deep-link وب exported است؛ امنیت با allowlist URL/هش/package/version و امضای PackageInstaller تأمین می‌شود.
+- `update.js` و `update-core.js` در وب (فاز ۴): بررسی `RELEASE_API` (GitHub Releases latest) و اعتبارسنجی با `verifyReleaseUpdate`: فقط release پایدار با تگ `apk-vN`، دقیقاً دارایی `goldyab-vN.apk`، URL مجاز، digest معتبر `sha256:` و بدون دارایی تکراری؛ در تریال (`/trial.html`) بررسی نسخه پنهان می‌شود تا نسخه کامل به کاربر تریال پیشنهاد نشود. APK تریال هرگز پیشنهاد نمی‌شود و در صورت نقص اطلاعات امنیتی، بنر به‌روزرسانی نمایش داده نمی‌شود.
 
 ## هشدارهای پس‌زمینه و همگام‌سازی native
 

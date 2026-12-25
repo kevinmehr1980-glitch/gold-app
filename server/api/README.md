@@ -19,6 +19,7 @@
 | `GOLDYAB_ALLOWED_ORIGINS` | اختیاری؛ پیش‌فرض `https://kevinmehr1980-glitch.github.io` (چند origin با کاما) |
 | `GOLDYAB_INGEST_TOKEN` | برای فراخوانی HTTP اسکریپت `ingest.php`؛ در CLI لازم نیست |
 | `GOLDYAB_HISTORY_DAYS` | اختیاری؛ نگهداری تاریخچه، پیش‌فرض ۳۰ روز (۱ تا ۳۶۵) |
+| `GOLDYAB_RATE_LIMIT_PER_MIN` | اختیاری؛ سقف درخواست هر IP برای `rates` در هر دقیقه، پیش‌فرض ۱۲۰ (کلید فایل تنظیمات: `rate_limit_per_min`) |
 
 هیچ رمز یا کلیدی در کد یا مخزن قرار نگیرد. `lib/` و `tests/` باید از دسترس وب خارج باشند (فایل‌های `.htaccess` همراه است؛ در Nginx با `location` مسدود کنید).
 
@@ -31,7 +32,7 @@
 /home/USER/domains/goldyab.amin.ovh/public_html/api/          ← محتویات پوشه server/api
 ```
 
-`bootstrap.php` این فایل را خودکار پیدا می‌کند (یا با `GOLDYAB_CONFIG_FILE` مسیرش را بدهید). اگر هم env و هم فایل تنظیمات باشند، env اولویت دارد. مقادیر قابل قبول در فایل: `dsn`، `user`، `pass`، `allowed_origins` (رشته یا آرایه)، `ingest_token`، `history_days`.
+`bootstrap.php` این فایل را خودکار پیدا می‌کند (یا با `GOLDYAB_CONFIG_FILE` مسیرش را بدهید). اگر هم env و هم فایل تنظیمات باشند، env اولویت دارد. مقادیر قابل قبول در فایل: `dsn`، `user`، `pass`، `allowed_origins` (رشته یا آرایه)، `ingest_token`، `history_days`، `rate_limit_per_min`.
 
 ### مراحل DirectAdmin (خلاصه)
 
@@ -43,6 +44,7 @@
 6. **ساخت جداول:** از Terminal/SSH یا Cron Job یک‌بار اجرا کنید:
    `php /home/USER/domains/goldyab.amin.ovh/public_html/api/migrate.php`
    (یا `schema.sql` را در phpMyAdmin وارد کنید.)
+   نسخه فاز ۴ جدول `api_rate_limits` را اضافه می‌کند؛ در نصب موجود باید schema به‌روزرسانی/مجدداً وارد شود (idempotent با `CREATE TABLE IF NOT EXISTS`).
 7. **بررسی:** `https://goldyab.amin.ovh/api/v1/health.php` باید `{"ok":true,...}` بدهد.
 8. **ingest و مقایسه:** پس از رسیدن داده واقعی، `compare-rates.mjs` را با `--api=https://goldyab.amin.ovh/api/v1/rates.php` اجرا کنید و ۱۴ روز پیوسته ثبت کنید. مسیر اصلی اپ تا آن زمان تغییر نمی‌کند.
 
@@ -108,6 +110,7 @@
 - `stale` یعنی خارج از پنجره ۱۲ ساعته/آینده‌دار؛ `alertFresh` یعنی تازه‌تر از ۶۰ دقیقه و قابل استفاده برای هشدار.
 - پاسخ `Cache-Control: public, max-age=60, stale-while-revalidate=300` و `ETag` دارد؛ درخواست با `If-None-Match` می‌تواند `304` بگیرد.
 - در خطای DB پاسخ `503 {"error":"rates_unavailable"}` بدون جزئیات داخلی.
+- محدودیت نرخ (فاز ۴): پیش‌فرض ۱۲۰ درخواست در دقیقه برای هر IP؛ `history` ۶۰ و `health` ۲۴۰. عبور از سقف پاسخ `429 {"error":"rate_limited"}` با هدر `Retry-After` می‌دهد.
 
 ### `GET /v1/history.php?symbol=gold18&hours=168`
 
@@ -204,5 +207,7 @@
 - CORS فقط برای origin اپ؛ بدون credentials؛ متدهای غیرمجاز رد می‌شوند.
 - `migrate.php`/`market.php` فقط CLI؛ `ingest.php` فقط CLI یا توکن محیطی.
 - خطاها بدون stack trace و بدون اطلاعات DB برگردانده می‌شوند؛ جزئیات فقط در `error_log` سرور.
-- محدودیت نرخ درخواست (rate limit) در این فاز پیاده نشده و به فاز ۴/۱۱ موکول است؛ توصیه می‌شود در وب‌سرور/CDN اعمال شود.
+- محدودیت نرخ درخواست (فاز ۴): جدول `api_rate_limits` با upsert اتمی و کلید hash شده از IP کلاینت (`REMOTE_ADDR`) + بازه زمانی؛ در صورت خطای DB/نبود جدول به‌صورت fail-open با ثبت در `error_log` عمل می‌کند تا سرویس نرخ مختل نشود. پاکسازی ردیف‌های قدیمی به‌صورت دوره‌ای انجام می‌شود. در وب‌سرور/CDN هم اعمال محدودیت توصیه می‌شود.
+- هدرهای امنیتی روی پاسخ‌های JSON/OPTIONS: `X-Content-Type-Options: nosniff`، `X-Frame-Options: DENY`، `Referrer-Policy: no-referrer`، `Permissions-Policy: geolocation=(), microphone=(), camera=()` و `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- `server/trial.php` نیز فقط POST/OPTIONS می‌پذیرد، بدنه را حداکثر ۴ کیلوبایت می‌خواند، شناسه را با regex محدود می‌کند، هدر امنیتی/CORS می‌فرستد و rate limit SQLite (۶۰ درخواست در دقیقه بر پایه IP هش‌شده) دارد.
 - احراز هویت/پنل مدیریت، چندین سرور و replication، و اتصال اپ به این API در فازهای بعد و پس از ۱۴ روز مقایسه موازی انجام می‌شود.

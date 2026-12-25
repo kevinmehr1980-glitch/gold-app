@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -241,16 +243,22 @@ public class UpdateActivity extends Activity {
         rawMirrorUrl = safeApkUri(source == null ? null : source.getQueryParameter("raw"));
         if (rawMirrorUrl == null) rawMirrorUrl = "";
         String sha = source == null ? null : source.getQueryParameter("sha");
-        expectedSha = sha == null ? "" : sha.toLowerCase().replace("sha256:", "");
+        expectedSha = sha == null ? "" : sha.trim().toLowerCase(Locale.US).replace("sha256:", "");
     }
 
     /** فقط APK موجود در Release رسمی طلایاب یا آینه‌های همین مخزن قابل دریافت است. */
     private static String safeApkUri(String value) {
-        if (value == null) return null;
+        if (value == null || value.trim().isEmpty()) return null;
         Uri uri = Uri.parse(value);
         String path = uri.getPath();
         if (!"https".equals(uri.getScheme()) || path == null || !path.endsWith(".apk")) return null;
+        if (uri.getUserInfo() != null) return null;
+        int port = uri.getPort();
+        if (port != -1 && port != 443) return null;
+        if (path.contains("..") || path.contains("\\") || path.indexOf((char) 0) >= 0) return null;
         String host = uri.getHost();
+        if (host == null) return null;
+        host = host.toLowerCase(Locale.US);
         if ("github.com".equals(host)) {
             if (!path.startsWith("/kevinmehr1980-glitch/gold-app/releases/download/")) return null;
             return uri.toString();
@@ -266,8 +274,36 @@ public class UpdateActivity extends Activity {
         return null;
     }
 
+    /** اثر انگشت SHA-256 باید دقیقاً ۶۴ کاراکتر hex باشد؛ نبود آن یعنی به‌روزرسانی تأییدنشده. */
+    private static boolean isStrongSha256(String value) {
+        return value != null && value.matches("^[0-9a-f]{64}$");
+    }
+
+    /** ریدایرکت فقط به میزبان‌های HTTPS متعلق به GitHub/مخزن رسمی مجاز است. */
+    private static boolean isAllowedRedirect(String urlString) {
+        Uri uri = Uri.parse(urlString);
+        if (!"https".equals(uri.getScheme())) return false;
+        if (uri.getUserInfo() != null) return false;
+        int port = uri.getPort();
+        if (port != -1 && port != 443) return false;
+        String host = uri.getHost();
+        String path = uri.getPath();
+        if (host == null || path == null) return false;
+        host = host.toLowerCase(Locale.US);
+        if (path.contains("..") || path.contains("\\") || path.indexOf((char) 0) >= 0) return false;
+        if ("github.com".equals(host)) return path.startsWith("/kevinmehr1980-glitch/gold-app/releases/download/");
+        if ("raw.githubusercontent.com".equals(host)) return path.startsWith("/kevinmehr1980-glitch/gold-app/main/apk/");
+        if ("kevinmehr1980-glitch.github.io".equals(host)) return path.startsWith("/gold-app/apk/");
+        return "objects.githubusercontent.com".equals(host) || "release-assets.githubusercontent.com".equals(host);
+    }
+
     private void startDownload() {
         if (downloading) return;
+        if (!isStrongSha256(expectedSha)) {
+            Toast.makeText(this, "اثر انگشت به‌روزرسانی معتبر نیست؛ به‌روزرسانی رد شد.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         if (primaryUrl.isEmpty() && mirrorUrl.isEmpty() && rawMirrorUrl.isEmpty()) {
             Toast.makeText(this, "نشانی به‌روزرسانی درست نیست.", Toast.LENGTH_LONG).show();
             finish();
@@ -436,7 +472,9 @@ public class UpdateActivity extends Activity {
                     if (location == null || location.isEmpty()) throw new IOException("ریدایرکت بدون نشانی");
                     if (redirects >= MAX_REDIRECTS) throw new IOException("ریدایرکت بیش از حد");
                     URL next = new URL(new URL(current), location);
-                    if (!"https".equals(next.getProtocol())) throw new IOException("نشانی ناامن");
+                    if (!"https".equals(next.getProtocol()) || !isAllowedRedirect(next.toString())) {
+                        throw new IOException("نشانی ریدایرکت ناامن");
+                    }
                     current = next.toString();
                     continue;
                 }
@@ -487,10 +525,30 @@ public class UpdateActivity extends Activity {
         }
         if (apkFile.length() < 1024 * 1024) throw new IOException("فایل دریافتی ناقص است");
         if (!isZipMagic(apkFile)) throw new IOException("فایل دریافتی APK معتبر نیست");
-        if (!expectedSha.isEmpty()) {
-            String actual = sha256(apkFile);
-            if (!expectedSha.equals(actual)) throw new IOException("اثر انگشت فایل مطابقت ندارد");
+        String actual = sha256(apkFile);
+        if (!isStrongSha256(expectedSha) || !expectedSha.equals(actual)) {
+            throw new IOException("اثر انگشت فایل مطابقت ندارد");
         }
+        verifyDownloadedApk();
+    }
+
+    /** بسته دانلودشده باید همان packageId و نسخه‌ای بالاتر از نسخه نصب‌شده داشته باشد. */
+    @SuppressWarnings("deprecation")
+    private void verifyDownloadedApk() throws IOException {
+        PackageManager manager = getPackageManager();
+        PackageInfo archive = manager.getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+        if (archive == null || archive.packageName == null || !getPackageName().equals(archive.packageName)) {
+            throw new IOException("بسته APK معتبر نیست");
+        }
+        long archiveCode = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : (long) archive.versionCode;
+        PackageInfo installed;
+        try {
+            installed = manager.getPackageInfo(getPackageName(), 0);
+        } catch (RuntimeException error) {
+            throw new IOException("نسخه نصب‌شده مشخص نشد");
+        }
+        long installedCode = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : (long) installed.versionCode;
+        if (archiveCode <= installedCode) throw new IOException("نسخه APK جدیدتر نیست");
     }
 
     private static boolean isZipMagic(File file) {

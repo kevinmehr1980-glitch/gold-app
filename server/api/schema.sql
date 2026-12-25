@@ -75,6 +75,14 @@ CREATE TABLE IF NOT EXISTS market_status (
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+  bucket_key CHAR(64) NOT NULL,
+  window_start BIGINT NOT NULL,
+  hits INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (bucket_key, window_start),
+  KEY idx_rate_window (window_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO rate_sources (code, title, priority, enabled) VALUES
   ('primary', 'منبع اصلی', 10, 1),
   ('backup-a', 'پشتیبان الف', 20, 1),

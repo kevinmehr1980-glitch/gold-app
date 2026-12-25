@@ -41,6 +41,9 @@ for name in permissions:
 # native updater and background price alerts connect directly, so the permission must be present.
 if 'android.permission.INTERNET' not in text:
     raise SystemExit("INTERNET permission missing from AndroidManifest.xml")
+# اپ فقط HTTPS استفاده می‌کند؛ ارتباط cleartext در کل برنامه ممنوع شود.
+if 'android:usesCleartextTraffic="false"' not in text:
+    text = text.replace(marker, marker + '\n        android:usesCleartextTraffic="false"', 1)
 
 components = """
     <activity
@@ -99,7 +102,7 @@ components = """
     <activity
         android:name=".UpdateInstallActivity"
         android:excludeFromRecents="true"
-        android:exported="true"
+        android:exported="false"
         android:launchMode="singleTop"
         android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     <receiver

@@ -181,12 +181,69 @@ node phase3.test.mjs               # 85 passed, 0 failed
 
 ---
 
+## فاز ۴ · 1.4 — کنترل دسترسی، اعتبارسنجی، محدودیت درخواست، CSP، اسرار، مجوزها و انتشار
+
+**وضعیت:** کدنویسی و تست‌های محلی انجام شد — **در انتظار تأیید** برای بیلد واقعی APK با اسرار جدید، تست Java روی محیط Android و استقرار تغییرات API/تریال روی هاست
+
+### تغییرات
+- اعتبارسنجی به‌روزرسانی وب:
+  - `update-core.js` جدید: نرمال‌سازی/اعتبارسنجی سخت SHA-256، allowlist دقیق URLهای APK، allowlist میزبان‌های redirect، انتخاب دقیق دارایی `goldyab-v<build>.apk`، رد draft/prerelease/تگ نامعتبر/دارایی تکراری/فقدان یا نقص digest/URL غیرمجاز.
+  - `update.js`: استفاده از `verifyReleaseUpdate`؛ بنر/لینک فقط برای بسته تأییدشده با digest معتبر؛ رد بسته‌های بدون اطلاعات امنیتی کامل؛ حذف انتخاب آزاد دارایی با regex.
+- سخت‌سازی به‌روزرسان بومی:
+  - `twa/native/UpdateActivity.java`: الزام `sha` ۶۴ رقمی hex پیش از دانلود، بررسی سخت URL اولیه (HTTPS/بدون credential/پورت ۴۴۳/path بدون traversal)، اعتبارسنجی host/path هر redirect (GitHub/GitHubusercontent/Pages)، بررسی اجباری SHA-256 پس از دانلود، حذف شرط اختیاری بودن هش، بررسی packageName و versionCode بالاتر با `getPackageArchiveInfo` پیش از نصب.
+  - `twa/install_native_updater.py`: `UpdateInstallActivity` با `exported="false"` و `android:usesCleartextTraffic="false"` در application؛ deep-linkهای update/alerts/trial حفظ شدند.
+- CSP و کش وب:
+  - `index.html`: افزودن `frame-src 'none'`؛ `trial.html` بازتولید شد (`trial.html is in sync`).
+  - `sw.js`: افزودن `update-core.js` به `MODULES` و افزایش کش به `goldyab-v58`.
+- API و تریال:
+  - `server/api/schema.sql`: جدول `api_rate_limits` (کلید مرکب bucket_key/window_start + ایندکس پنجره).
+  - `server/api/lib/bootstrap.php`: هدرهای امنیتی پاسخ JSON (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP)، `goldyab_rate_limit` با کلید hash شده `REMOTE_ADDR` (بدون اعتماد به X-Forwarded-For)، upsert اتمی، پاکسازی دوره‌ای، پاسخ `429 rate_limited` با `Retry-After` و رفتار fail-open با لاگ امن؛ تابع خالص `goldyab_rate_retry_after`.
+  - `rates.php` (پیش‌فرض ۱۲۰/دقیقه)، `history.php` (۶۰/دقیقه) و `health.php` (۲۴۰/دقیقه) محدود شدند.
+  - `server/trial.php`: فقط POST/OPTIONS با ۴۰۵/۲۰۴، سقف بدنه ۴ کیلوبایت، هدرهای امنیتی، rate limit SQLite بر پایه IP هش‌شده (۶۰/دقیقه) و خطای ۵۰۳ امن.
+  - `pure-test.php`: تست‌های خالص مرزی rate limit اضافه شد.
+- ساخت/انتشار APK:
+  - `scripts/check-release.mjs` جدید: بررسی هماهنگی `config.js` با هر دو مانیفست (packageId/host/version/build/startUrl/webManifestUrl/signingKey/iconUrl) و خروجی `--expected-badging`.
+  - `build-apk.yml` و `build-trial-apk.yml`: `permissions: contents: read`، الزام `ANDROID_KEYSTORE_B64`/`ANDROID_KEYSTORE_PASSWORD`/`ANDROID_EXPECTED_CERT_SHA256`، حذف کامل bootstrap key و artifact کلید/رمز، اجرای `check-release.mjs`، `apksigner verify --print-certs` و تطبیق اثر انگشت، بررسی `aapt dump badging` با نسخه مورد انتظار، تولید و آپلود `.apk.sha256`.
+  - `.gitignore`: گسترش برای keystore/jks/p12/pem/key/env/config محلی/sqlite/db/log.
+- تست جدید `phase4.test.mjs` (۵۲ تست) و به‌روزرسانی `repo.test.mjs`/CI برای اجرای آن و `check-release.mjs`.
+
+### فرمان‌ها و نتیجه تست‌ها (محلی، Node)
+```bash
+node phase4.test.mjs          # 52 passed, 0 failed
+node phase3.test.mjs          # 85 passed, 0 failed
+node repo.test.mjs            # 27 passed, 0 failed
+node upgrade.test.mjs         # 12 passed, 0 failed
+node finance.test.mjs         # 52 passed, 0 failed
+node engine.test.js           # 21 passed, 0 failed
+node trial-core.test.mjs      # 19 passed, 0 failed
+node scripts/check-release.mjs
+node scripts/mk-trial.mjs --check
+```
+جمع: **۲۶۸ تست Node پاس**. تست PHP محلی اجرا نشد (PHP نصب نیست)؛ job `php-api` در CI پس از push و تست Java/APK نیازمند محیط Android/بیلد واقعی است.
+
+### کارهای انجام‌نشده / در انتظار تأیید
+- بیلد/انتشار APK جدید با کد native فازهای ۳ و ۴ (نیازمند تنظیم Secrets جدید امضا/اثر انگشت گواهی و درخواست صریح؛ نسخه فعلی 1.0.18/build 18 دست‌نخورده است)
+- استقرار نسخه فاز ۴ روی هاست: آپلود فایل‌های به‌روز API/تریال و اجرای جدول `api_rate_limits` در DB (نیازمند تأیید صریح؛ نسخه مستقر فعلی فاقد rate limit است)
+- اجرای `php -l`/CI پس از push و تست یکپارچه rate limit/هدرهای امنیتی روی سرور
+- ادامه ۱۴ روز مقایسه موازی فاز ۳ و تصمیم اتصال اپ به API
+- رفع ریسک هم‌شناسه بودن APK کامل/تریال (نیازمند تصمیم/بیلد جدا؛ در ریسک‌ها ثبت شد)
+- push/انتشار فاز ۴ (نیازمند درخواست صریح)
+
+### ریسک‌ها
+- **ریسک باقی‌مانده محصول:** APK کامل و تریال همچنان یک package ID دارند؛ نصب کامل روی تریال محدودیت را برمی‌دارد. رفع کامل نیازمند تفکیک packageId/بیلد/سرور تریال است و در این فاز انجام نشد.
+- `UpdateActivity` برای deep-link وب باید exported بماند؛ به‌جای بستن کامل، با allowlist URL/redirect، الزام SHA-256 و بررسی package/version محدود شده و امضای ناشر توسط PackageInstaller کنترل می‌شود.
+- rate limit API در خطای DB/نبود جدول fail-open است تا سرویس نرخ از کار نیفتد؛ پس از استقرار باید جدول `api_rate_limits` روی DB ساخته شود.
+- کد Java جدید محلی کامپایل نشده و بیلد واقعی APK/تست دستگاه هنوز انجام نشده؛ workflowهای سخت‌شده نیازمند Secrets امضا هستند و بدون آن‌ها عمداً fail می‌شوند.
+- تریال همچنان به `age` اولیه ارسالی کلاینت تکیه می‌کند و هویت دستگاه/قفل سمت کلاینت قابل دست‌کاری است (فاز ۵).
+
+---
+
 ## خلاصه فازهای ۳ تا ۱۲
 
 | فاز | وضعیت | یادداشت |
 | --- | --- | --- |
 | ۳ · 1.3 | در انتظار تأیید | کد/تست محلی آماده، API روی هاست مستقر و HTTPS/DB/ingest واقعی و cron تأیید شد؛ ۱ روز از ۱۴ روز مقایسه موازی ثبت شد و PHP lint/CI و ادامه روزها باقی است |
-| ۴ · 1.4 | شروع نشده | نیازمند سخت‌سازی به‌روزرسان و native |
+| ۴ · 1.4 | در انتظار تأیید | کد/تست محلی آماده (۲۶۸ تست)؛ بیلد APK با اسرار امضا/اثر انگشت، تست Java/دستگاه و استقرار API/تریال روی هاست باقی است |
 | ۵ · 1.5 | شروع نشده | نیازمند تصمیم/زیرساخت مجوز امضاشده |
 | ۶ · 1.6 | شروع نشده | تعارض با دامنه فعلی (حباب/عیارها) |
 | ۷ · 1.7 | شروع نشده | — |
@@ -198,4 +255,4 @@ node phase3.test.mjs               # 85 passed, 0 failed
 
 ### قدم بعدی پیشنهادی
 - برای بستن فاز ۳: ادامه اجرای روزانه ابزار مقایسه تا ۱۴ روز پیوسته (`ready=true`)، پایش cron/`ingest_runs` و اجرای `php -l`/CI پس از push؛ سپس تصمیم درباره اتصال اپ و قطع مسیر قبلی.
-- در صورت تمایل می‌توان بدون انتظار برای زیرساخت، فاز ۴ (سخت‌سازی امنیتی/انتشار) را شروع کرد؛ بازسازی APK برای اعمال کد جدید هشدار native نیز نیازمند درخواست صریح است.
+- برای بستن فاز ۴: تنظیم Secrets امضای APK (`ANDROID_KEYSTORE_B64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_EXPECTED_CERT_SHA256`)، بیلد و تست APK روی دستگاه/شبیه‌ساز، استقرار فایل‌های API/تریال فاز ۴ و ایجاد جدول `api_rate_limits`؛ سپس push/CI و تصمیم درباره فاز ۵.

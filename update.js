@@ -3,6 +3,7 @@ import { APP_VERSION, APP_BUILD, RELEASE_API, UPDATE_EVERY_MS } from './config.j
 import { $ } from './util.js';
 import { fa } from './format.js';
 import { isAndroidApp, androidAppUrl } from './native.js';
+import { verifyReleaseUpdate } from './update-core.js';
 
 const IS_ANDROID_APP = isAndroidApp();
 // فقط داخل پوسته اندروید به‌روزرسان native؛ در مرورگر گوشی لینک مستقیم APK داده می‌شود تا
@@ -52,14 +53,17 @@ export async function checkUpdate() {
     const res = await fetch(RELEASE_API, { cache: 'no-store' });
     if (!res.ok) throw new Error('http-' + res.status);
     const rel = await res.json();
-    const m = /^apk-v(\d+)$/.exec(rel.tag_name || '');
-    const latest = m ? Number(m[1]) : 0;
-    const asset = (rel.assets || []).find(a => /^goldyab-v\d+\.apk$/i.test(a.name)); // APK آزمایشی هرگز به‌عنوان به‌روزرسانی پیشنهاد نشود
-    if (latest > INSTALLED_BUILD && asset) {
-      showBanner(`نسخه ${fa(latest)} طلایاب اومده.`, 'apk', asset.browser_download_url, asset.name || '', asset.digest || '');
+    const checked = verifyReleaseUpdate(rel, INSTALLED_BUILD);
+    if (checked.update) {
+      const update = checked.update;
+      showBanner(`نسخه ${fa(update.build)} طلایاب اومده.`, 'apk', update.url, update.name, update.sha256);
       status.textContent = CAN_USE_NATIVE_UPDATE
-        ? `نسخه ${fa(latest)} آماده است؛ از همین‌جا به‌روزرسانی کنید.`
-        : `نسخه ${fa(latest)} آماده دانلود است.`;
+        ? `نسخه ${fa(update.build)} آماده است؛ از همین‌جا به‌روزرسانی کنید.`
+        : `نسخه ${fa(update.build)} آماده دانلود است.`;
+    } else if (['asset-missing', 'duplicate-asset', 'digest-missing', 'digest-invalid', 'url-not-allowed'].includes(checked.reason)) {
+      // نسخه جدید هست ولی بسته/اثر انگشت/نشانی آن تأیید نشد؛ هرگز لینک نصب پیشنهاد نمی‌شود.
+      $('banner').hidden = true;
+      status.textContent = 'نسخه تازه اطلاعات امنیتی کامل ندارد؛ فعلاً به‌روزرسانی پیشنهاد نمی‌شود.';
     } else {
       status.textContent = 'نسخه‌تان به‌روز است.';
     }

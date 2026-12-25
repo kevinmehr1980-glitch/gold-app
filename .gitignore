@@ -1,5 +1,21 @@
+# کلیدها، امضاها و تنظیمات حساس هرگز در مخزن نیستند
 twa/android.keystore
 twa/keystore-password.txt
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+**/goldyab-api-config.php
+server/api/config.php
+server/api/config.local.php
+*.sqlite
+*.sqlite3
+*.db
+*.log
 
 __pycache__/
 *.pyc

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../lib/bootstrap.php';
 require_once __DIR__ . '/../lib/market.php';
 
 goldyab_require_method('GET');
+goldyab_rate_limit('rates');
 $now = (int) floor(microtime(true) * 1000);
 $rules = goldyab_asset_rules();
 

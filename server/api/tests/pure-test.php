@@ -98,5 +98,10 @@ check('app payload maps gold18 and coin_emami', ($appMap['gold18'] ?? null) === 
 check('app payload rejects invalid coin buy only', ($appMap['coin_half_buy'] ?? null) === null
     && ($appMap['coin_half'] ?? null) === 131000000.0);
 
+check('rate limit allows up to limit', goldyab_rate_retry_after(120, 120, 100, 60, 60) === null);
+check('rate limit retries after limit', goldyab_rate_retry_after(121, 120, 100, 60, 60) === 20);
+check('rate limit unlimited when limit zero', goldyab_rate_retry_after(9999, 0, 100, 60, 60) === null);
+check('rate limit retry at least one second', goldyab_rate_retry_after(2, 1, 119, 60, 60) === 1);
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

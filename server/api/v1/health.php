@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../lib/bootstrap.php';
 
 goldyab_require_method('GET');
+goldyab_rate_limit('health', 240);
 $now = (int) floor(microtime(true) * 1000);
 
 try {

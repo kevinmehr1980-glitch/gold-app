@@ -3,6 +3,9 @@ name: Build Trial APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,25 +38,22 @@ jobs:
           sed -i 's/shell: true });/shell: true, maxBuffer: 1024 * 1024 * 512 });/' "$f"
           grep -q "maxBuffer: 1024" "$f"
 
+      - name: Verify release config
+        run: node scripts/check-release.mjs
+
       - name: Prepare signing key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > twa/android.keystore
-            PW="$KEYSTORE_PASSWORD"
-          else
-            PW=$(openssl rand -hex 16)
-            echo "::add-mask::$PW"
-            keytool -genkeypair -keystore twa/android.keystore -alias goldyab \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$PW" -keypass "$PW" -dname "CN=Goldyab" -noprompt
-            echo "$PW" > twa/keystore-password.txt
-            echo "BOOTSTRAP_KEY=1" >> "$GITHUB_ENV"
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets are required; refusing to generate an unverified signing key."
+            exit 1
           fi
-          echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
-          echo "BUBBLEWRAP_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > twa/android.keystore
+          echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "BUBBLEWRAP_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Use trial TWA manifest
         working-directory: twa
@@ -77,18 +77,36 @@ jobs:
         working-directory: twa
         run: bubblewrap build --skipPwaValidation
 
+      - name: Verify APK signature, package and checksum
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::ANDROID_EXPECTED_CERT_SHA256 secret is required to verify the publisher signature."
+            exit 1
+          fi
+          APK=$(find twa -maxdepth 1 -name '*.apk' | head -1)
+          if [ -z "$APK" ]; then echo "::error::built APK not found"; exit 1; fi
+          APKSIGNER="$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/36.1.0/aapt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          CERT_SHA=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          if [ -z "$CERT_SHA" ] || [ "$CERT_SHA" != "$EXPECTED" ]; then
+            echo "::error::APK signer certificate mismatch"
+            exit 1
+          fi
+          EXPECTED_BADGING=$(node scripts/check-release.mjs --expected-badging)
+          BADGING=$("$AAPT" dump badging "$APK" | head -1)
+          printf '%s\n' "$BADGING" | grep -F "$EXPECTED_BADGING" >/dev/null
+          echo "verified: $BADGING"
+          sha256sum "$APK" | awk '{print $1}' > "$APK.sha256"
+
       - name: Upload trial APK
         uses: actions/upload-artifact@v4
         with:
           name: goldyab-trial-apk
-          path: twa/*.apk
-
-      - name: Upload bootstrap signing key
-        if: env.BOOTSTRAP_KEY == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: bootstrap-signing-key-DELETE-AFTER-SAVING
           path: |
-            twa/android.keystore
-            twa/keystore-password.txt
-          retention-days: 90
+            twa/*.apk
+            twa/*.apk.sha256

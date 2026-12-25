@@ -17,7 +17,7 @@
 - زمان‌بندی اپ:
   - `LIVE_EVERY_MS = 15min`: دریافت نرخ اصلی/پشتیبان
   - `USDT_EVERY_MS = 60s`: دریافت تتر
-  - `UPDATE_EVERY_MS = 6h`: بررسی نسخه GitHub Releases
+  - `UPDATE_EVERY_MS = 6h`: بررسی نسخه GitHub Releases؛ از فاز ۴ فقط release پایدار با تگ `apk-vN`، دارایی دقیق `goldyab-v<build>.apk`، URL مجاز و digest معتبر `sha256:` پذیرفته می‌شود (`update-core.js`) و در اپ بومی همان قواعد + بررسی package/version پیش از نصب اعمال می‌شود. در تریال بررسی نسخه پنهان است.
   - رویداد `visibilitychange`: اگر بیش از ۱۵ دقیقه گذشته باشد، دریافت دوباره؛ تتر هم تازه می‌شود.
 - `live.js` بعد از دریافت موفق، `checkAlerts()` و `refreshHistory()` را صدا می‌زند و نتیجه را در `LS_LIVE` ذخیره می‌کند.
 - در حالت دستی (`S.auto === false`) نرخ‌های گرم ۱۸/سکه‌ها از تنظیمات دستی می‌آیند و درخواست خودکار نرخ اصلی انجام نمی‌شود.

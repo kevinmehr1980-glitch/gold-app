@@ -10,21 +10,23 @@
 | GitHub Actions | اجرای هر ۱۰ دقیقه `update-rates.yml` و ساخت دستی APK کامل/تریال | workflowهای APK فقط `workflow_dispatch` هستند؛ تست خودکار در CI وجود ندارد |
 | اندروید TWA واقعی | نصب APK، اینترو، نسخه، به‌روزرسان native، هشدار پس‌زمینه و تریال | نیازمند دستگاه واقعی یا شبیه‌ساز؛ گزارش دستگاه واقعی در مخزن ثبت نشده است |
 
-## نتایج تست‌ها (پس از فاز ۳)
+## نتایج تست‌ها (پس از فاز ۴)
 
 ```bash
 node scripts/mk-trial.mjs --check  # trial.html is in sync
 node engine.test.js                # 21 passed, 0 failed
 node trial-core.test.mjs           # 19 passed, 0 failed
 node upgrade.test.mjs              # 12 passed, 0 failed
-node repo.test.mjs                 # 25 passed, 0 failed
+node repo.test.mjs                 # 27 passed, 0 failed
 node finance.test.mjs              # 52 passed, 0 failed
 node phase3.test.mjs               # 85 passed, 0 failed
+node phase4.test.mjs               # 52 passed, 0 failed
+node scripts/check-release.mjs     # release config ok
 # روی محیط دارای PHP:
 php server/api/tests/pure-test.php
 ```
 
-- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`.
+- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`؛ اعتبارسنجی به‌روزرسانی (digest/URL/asset با داده ساختگی و حملات رایج)، CSP، SW، سخت‌سازی native/API/trial، workflow انتشار، اسکن اسرار و هماهنگی نسخه در `phase4.test.mjs`.
 - این تست‌ها از فاز ۱ در `.github/workflows/test.yml` (push/pull_request/dispatch، Node 20) اجرا می‌شوند؛ job `php-api` نیز `php -l` روی همه فایل‌های PHP و `pure-test.php` را اجرا می‌کند (هنوز در محیط محلی بدون PHP اجرا نشده).
 - آزمایشگاه مرورگر: `html_preview` روی `work-clean/index.html`؛ کلیک `#intro` و سپس بررسی DOM/مقدار فیلدها با `inspectExpression`. برای نمودار می‌توان با تزریق `goldyab.history.v1` در `localStorage` و صدا زدن `renderChartFromCache` از `chart.js` بررسی کرد.
 - تأیید انتشار: دریافت `index.html`، `sw.js`، `render.js`، `net.js` و `trial.html` از GitHub Pages با query زمان‌دار و مقایسه با انتظار (نسخه‌های `?v=`، نام کش، وجود عناصر جدید).
@@ -63,7 +65,7 @@ php server/api/tests/pure-test.php
 - **وب محلی:** فایل `index.html` را با `html_preview` باز کنید، `#intro` را کلیک کنید و با `inspectExpression` مقدار عناصر (`#badge`، `#set-geram18`، `#buy-result`، `#sell-result`، `#chart-days`، `#chart-meta`، `#fx-meta`، `#coin-meta`، `#parsian-meta` و ...) را بررسی کنید. برای تست‌های ماژولار می‌توان `import('./chart.js')` یا `import('./storage.js')` را در همان صفحه اجرا کرد.
 - **وب منتشرشده:** بعد از push، تا ۱–۲ دقیقه صبر و سپس فایل‌ها را با query تصادفی از GitHub Pages بگیرید و رشته‌های نسخه/عناصر مورد انتظار را بررسی کنید.
 - **اندروید:** workflow مورد نظر را در Actions اجرا کنید، artifact را بردارید و روی دستگاه نصب کنید؛ بررسی‌های native (به‌روزرسان، هشدار، تریال) نیاز به دستگاه واقعی دارد و در این محیط خودکار قابل اجرا نیست.
-- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`) و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` و `php server/api/tests/pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
+- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`)، `node scripts/check-release.mjs` و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` و `php server/api/tests/pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
 
 ## خطاها و ریسک‌های شناخته‌شده پایه
 
@@ -76,12 +78,13 @@ php server/api/tests/pure-test.php
 | ژنراتور `trial.html` بیرون از مخزن | رفع‌شده در فاز ۱ | به `scripts/mk-trial.mjs` منتقل شد؛ تست همگامی با `--check` و `repo.test.mjs` دارد |
 | به‌روزرسانی دستی نسخه‌ها در چند فایل | تحت کنترل از فاز ۱ | `repo.test.mjs` هماهنگی `index/sw/trial/TWA` و موجود بودن فایل‌ها را بررسی می‌کند؛ bump نسخه‌ها همچنان دستی است |
 | منبع نرخ هشدارهای native متفاوت و بررسی کهنگی ناقص | باز (فاز ۳/۹) | `PriceAlertJobService` از فیدهای پشتیبان می‌خواند و نرخ کهنه چندروزه را رد نمی‌کند |
-| دور زدن تریال با APK کامل عمومی و `exported` بودن Activityها | باز (فاز ۴/۵) | همان package ID، فایل APK کامل عمومی، `TrialSyncActivity` قابل صدا زدن، سرور SQLite بدون rate-limit/پشتیبان |
-| SHA اختیاری در به‌روزرسان APK | باز (فاز ۴) | `UpdateActivity` هش را فقط اگر در Intent باشد بررسی می‌کند |
+| دور زدن تریال با APK کامل عمومی و `exported` بودن Activityها | باز (فاز ۵) | همان package ID و APK کامل عمومی باقی است؛ `TrialSyncActivity` محدوده زمانی ورودی را بررسی می‌کند؛ trial.php در فاز ۴ rate limit/متد/هدر امنیتی گرفت ولی همچنان `age` اولیه از کلاینت را می‌پذیرد |
+| SHA اختیاری در به‌روزرسان APK | رفع‌شده در کد فاز ۴ (نیازمند بیلد APK) | `update-core.js` و `UpdateActivity` حالا digest معتبر SHA-256 را الزام می‌کنند، URL/redirect را محدود می‌کنند و package/version را پیش از نصب بررسی می‌کنند؛ APK فعلی 1.0.18 بازسازی نشده |
+| rate limit/هدرهای امنیتی API و trial | کد فاز ۴ آماده؛ استقرار روی هاست در انتظار تأیید | جدول `api_rate_limits` و توابع bootstrap اضافه شدند؛ نسخه مستقر فعلی هنوز فاقد آن‌هاست |
 | تعارض دامنه نقشه با «فقط ۱۸ عیار/حذف حباب» | نیاز به تصمیم کاربر (فاز ۶/۸) | نقشه حباب/انواع طلا/مقایسه می‌خواهد ولی دامنه فعلی محدود است |
-| نبود سرور PHP/MariaDB عملیاتی و استقرار API | باز (فاز ۳) | کد API در `server/api/` آماده است؛ PHP/MariaDB محلی/عملیاتی، تست DB و ۱۴ روز مقایسه موازی باقی است |
+| نبود سرور PHP/MariaDB عملیاتی و استقرار API | تا حد زیادی رفع شد (فاز ۳) | API روی DirectAdmin با DB واقعی مستقر و ingest/cron تأیید شد؛ ۱۴ روز مقایسه موازی در جریان است و تست PHP/CI محلی اجرا نشده |
 | APK فعلی فاقد کد جدید تازگی هشدار | باز (فاز ۳/۹) | `Freshness.java`/`PriceAlertJobService.java` به‌روز شده‌اند ولی APK 1.0.18 بازسازی نشده است |
-| rate limit و احراز هویت مدیریتی API | باز (فاز ۴/۱۱) | CORS محدود، توکن ingest و مسدودسازی lib اعمال شده؛ rate limit/panel باقی است |
+| احراز هویت مدیریتی API | باز (فاز ۱۱) | CORS محدود، توکن ingest و مسدودسازی lib اعمال شده است؛ rate limit در فاز ۴ اضافه شد اما نیازمند استقرار روی هاست است |
 | فرمول‌های تأییدنشده (پارسیان/سکه‌ها/مبنای مالیات و سود/گام گرد کردن) | ثبت‌شده در فاز ۲ | در `docs/formulas.md` فهرست شده؛ نیازمند تأیید کسب‌وکار |
 | تاریخچه کوتاه (۸ روز، فقط گرم ۱۸) | باز (فاز ۸) | برای چندبازه/مقایسه/شبیه‌سازی کافی نیست |
 | خطای CORS/شبکه در Preview برای برخی fetchهای خارجی | شناخته‌شده محیط تست | نباید نتیجه آن را به اپ منتقل کرد؛ تأیید نهایی روی Pages/دستگاه |
