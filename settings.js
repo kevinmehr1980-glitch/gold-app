@@ -1,6 +1,6 @@
 /* تب تنظیمات: خواندن، اعتبارسنجی، ذخیره و بازنشانی */
 import { state, DEFAULTS, LS_LIVE } from './config.js';
-import { $, cloneData } from './util.js';
+import { $, cloneData, validNumber } from './util.js';
 import { unfa } from './format.js';
 import { setInput, setFieldError, initFieldErrors } from './input.js';
 import { saveSettings, storageRemove } from './storage.js';
@@ -23,7 +23,10 @@ export function connectLabels() {
   });
 }
 export function initSettings() {
-  for (const k of ['geram18', 'ojrat', 'sood', 'tax', 'fee']) setInput('set-' + k, state.S[k]);
+  const live18 = state.LIVE && validNumber(state.LIVE.geram18, 1, 1e12) != null ? state.LIVE.geram18 : null;
+  const manual18 = state.S.geram18At == null && live18 != null ? Math.round(live18) : state.S.geram18;
+  for (const k of ['ojrat', 'sood', 'tax', 'fee']) setInput('set-' + k, state.S[k]);
+  setInput('set-geram18', manual18);
   initMode();
   $('set-coins').innerHTML = Object.keys(E.COINS).map(k => `
     <div class="field"><label for="set-coin-${k}">${E.COINS[k].title}</label>

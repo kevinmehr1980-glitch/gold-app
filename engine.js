@@ -18,7 +18,6 @@ const CONST = {
 const COINS = {
   emami:      { title: 'سکه امامی (طرح جدید)', weight: 8.133,   purity: 0.900 },
   bahar:      { title: 'سکه بهار آزادی (طرح جدید)', weight: 8.133, purity: 0.900 },
-  baharOld:   { title: 'سکه بهار آزادی (طرح قدیم)', weight: 8.064, purity: 0.900 },
   half:       { title: 'نیم سکه', weight: 4.0665,  purity: 0.900 },
   quarter:    { title: 'ربع سکه', weight: 2.03325, purity: 0.900 },
   gram:       { title: 'سکه گرمی', weight: 1.0,    purity: 0.900 },

@@ -50,7 +50,7 @@ export async function primaryRates() {
   for (const k of ['emami', 'bahar', 'half', 'quarter', 'gram']) { const p = pair(x[k]); if (p) coins[k] = p; }
   // usdBuy: ستون خرید دلار برای نمایش کنار نرخ اصلی
   return { at, usd, usdBuy: val(x.usd && x.usd.buy, 1e5, 1e7), eur: val(x.eur, 1e5, 1e7), gbp: val(x.gbp, 1e5, 1e7), aed: val(x.aed, 1e4, 1e7),
-    gold18: val(x.gold18, 1e6, 1e9), coins };
+    gold18: val(x.gold18, 1e6, 1e9), mithqal: val(x.mithqal, 1e6, 1e10), coins };
 }
 /* ---------- خواندن پشتیبان‌ها ---------- */
 async function backupA() {
@@ -91,7 +91,7 @@ export async function fetchLive() {
     const usdt = await usdtRate();
     if (usdt) { packed.fx.usdt = usdt.value; packed.fxMeta.usdt = { src: usdt.src, at: usdt.at }; }
     const bbCoins = bb.coins && Object.keys(bb.coins).length ? { ...bb.coins, src: 'primary', at: bb.at } : null;
-    return { geram18: bb.gold18, coinEmami: bb.coins.emami ? bb.coins.emami.sell : null, coinAt: bb.at,
+    return { geram18: bb.gold18, mithqal: bb.mithqal, coinEmami: bb.coins.emami ? bb.coins.emami.sell : null, coinAt: bb.at,
       ...packed, bbCoins, bbUsdBuy: bb.usdBuy, src: 'primary', at: bb.at };
   }
   // پشتیبان: فید الف و اگر آن هم نبود فید ب

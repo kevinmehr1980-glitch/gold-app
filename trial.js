@@ -255,7 +255,7 @@ async function boot() {
   expiresAt = result.expiresAt;
   persist(record);
   document.body.classList.remove('trial-checking');
-  await import('./app.js?v=27');
+  await import('./app.js?v=28');
   addTrialInfo();
   armNativeSync(expiresAt);
   startWatchdog();

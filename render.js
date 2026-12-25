@@ -9,6 +9,8 @@ import { rates, useLive, rateCaption, manualRateCaption, goldRateCaption,
 import { renderCoin } from './coin.js';
 
 const E = window.GoldEngine;
+// مبالغ محاسبه‌شده در تب‌های خرید و فروش تا هزار تومان گرد می‌شوند (سه رقم آخر نمایش داده نمی‌شود).
+const fmtT = n => fmt(Math.round(n / 1000) * 1000);
 
 // نشان کوتاه زمان طلا؛ زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
 export function renderStatus(extra) {
@@ -16,18 +18,18 @@ export function renderStatus(extra) {
   const b = $('badge');
   let text, title = '';
   const stale = LIVE && Date.now() - LIVE.at > 2 * 60 * 60 * 1000;
-  if (extra) text = extra;
-  else if (!S.auto) text = 'دستی';
+  if (extra) text = `بروزرسانی: ${extra}`;
+  else if (!S.auto) text = 'بروزرسانی: دستی';
   else if (LIVE) {
     const day = (ms) => new Date(ms).toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran' });
     const dp = day(LIVE.at) === day(Date.now()) ? '' : new Date(LIVE.at).toLocaleDateString('fa-IR', { month: 'long', day: 'numeric', timeZone: 'Asia/Tehran' }) + ' · ';
-    text = `طلا${stale ? ' (قدیمی)' : ''}: ${dp}${timeFa(LIVE.at)}`;
+    text = `بروزرسانی: ${dp}${timeFa(LIVE.at)}${stale ? ' (قدیمی)' : ''}`;
   }
-  else text = 'هنوز نرخی نرسیده · دستی';
+  else text = 'بروزرسانی: —';
   if (liveError && S.auto && !extra) {
-    if (liveError === LIVE_ERROR_INVALID) text = LIVE ? 'نرخ تازه منطقی نبود · نرخ قبلی' : 'نرخ تازه منطقی نبود · نرخ دستی';
-    else if (liveError === LIVE_ERROR_NETWORK) text = LIVE ? 'نرخ تازه نیامد · نرخ قبلی' : 'نرخ تازه نیامد · نرخ دستی';
-    else text = 'نرخ رسید اما ذخیره نشد';
+    if (liveError === LIVE_ERROR_INVALID) text = LIVE ? 'بروزرسانی: نامعتبر · نرخ قبلی' : 'بروزرسانی: نامعتبر · دستی';
+    else if (liveError === LIVE_ERROR_NETWORK) text = LIVE ? 'بروزرسانی: قطع · نرخ قبلی' : 'بروزرسانی: قطع · دستی';
+    else text = 'بروزرسانی: ذخیره نشد';
     b.classList.add('err'); title = liveError;
   } else b.classList.remove('err');
   b.classList.toggle('stale', !!stale && S.auto);
@@ -90,6 +92,14 @@ export function renderRates() {
   $('coin-warning').textContent = cw; $('coin-warning').hidden = !cw;
   renderHero(r);
 
+  // مظنه مستقیم از فایل نرخ (منبع) می‌آید، نه محاسبه از گرم ۱۸
+  const mz = useLive() && state.LIVE && state.LIVE.mithqal > 0 ? state.LIVE.mithqal : null;
+  $('mithqalCard').hidden = mz == null;
+  if (mz != null) {
+    setPrice('mithqal-price', mz);
+    $('mithqal-meta').textContent = rateCaption({ src: state.LIVE.src, at: state.LIVE.at });
+  }
+
   renderFx();
 
   const wrap = $('coinRates');
@@ -128,7 +138,7 @@ export function renderBuy() {
   const p = readBuy();
   const r = rates();
   const res = $('buy-result');
-  $('b-rate-note').textContent = `مبنای محاسبه: هر گرم ۱۸ عیار ${fmt(r.geram18)} تومان بدون اجرت · ${goldRateCaption()}`;
+  $('b-rate-note').textContent = `مبنای محاسبه: هر گرم ۱۸ عیار ${fmtT(r.geram18)} تومان بدون اجرت · ${goldRateCaption()}`;
   const invalid = Object.values(p).some(v => v === null);
   if (invalid) showError(res, 'وزن را درست وارد کنید و درصدها بین ۰ تا ۱۰۰ باشند.');
   else if (p.w > 0) {
@@ -137,13 +147,13 @@ export function renderBuy() {
       ojratPct: p.ojratPct, soodPct: p.soodPct, taxPct: p.taxPct });
     res.hidden = false;
     res.innerHTML = `
-      <div class="line dim"><span>نرخ هر گرم ۱۸ عیار</span><span>${fmt(b.perGram)}</span></div>
-      <div class="line"><span>ارزش طلا (${fa(fmt2(weight))} گرم)</span><span>${fmt(b.base)}</span></div>
-      <div class="line"><span>اجرت ساخت</span><span>${fmt(b.ojrat)}</span></div>
-      <div class="line"><span>سود فروشنده</span><span>${fmt(b.sood)}</span></div>
-      <div class="line"><span>مالیات ارزش افزوده</span><span>${fmt(b.tax)}</span></div>
-      <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmt(b.perGramTotal)}</span></div>
-      <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmt(b.total)} تومان</span></div>`;
+      <div class="line dim"><span>نرخ هر گرم ۱۸ عیار</span><span>${fmtT(b.perGram)}</span></div>
+      <div class="line"><span>ارزش طلا (${fa(fmt2(weight))} گرم)</span><span>${fmtT(b.base)}</span></div>
+      <div class="line"><span>اجرت ساخت</span><span>${fmtT(b.ojrat)}</span></div>
+      <div class="line"><span>سود فروشنده</span><span>${fmtT(b.sood)}</span></div>
+      <div class="line"><span>مالیات ارزش افزوده</span><span>${fmtT(b.tax)}</span></div>
+      <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmtT(b.perGramTotal)}</span></div>
+      <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmtT(b.total)} تومان</span></div>`;
   } else res.hidden = true;
 
   const budget = readNumber('b-budget', 0, 1e15);
@@ -155,14 +165,14 @@ export function renderBuy() {
     bres.hidden = false;
     bres.innerHTML = `
       <div class="line total"><span>این‌قدر می‌خرید</span><span>${gramText(g.grams)} ۱۸ عیار</span></div>
-      <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmt(g.perGramTotal)}</span></div>`;
+      <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmtT(g.perGramTotal)}</span></div>`;
   } else bres.hidden = true;
 }
 
 /* ---------- تب فروش ---------- */
 export function renderSell() {
   const r = rates();
-  $('s-rate-note').textContent = `مبنای فروش: هر گرم ۱۸ عیار ${fmt(r.geram18)} تومان · ${goldRateCaption()}`;
+  $('s-rate-note').textContent = `مبنای فروش: هر گرم ۱۸ عیار ${fmtT(r.geram18)} تومان · ${goldRateCaption()}`;
   const w = readNumber('s-weight', 0, 1e7);
   const fee = readNumber('s-fee', 0, 100, true);
   const res = $('sell-result');
@@ -171,11 +181,11 @@ export function renderSell() {
     const s = E.sellGold({ weight: w, geram18: r.geram18, feePct: fee });
     res.hidden = false;
     res.innerHTML = `
-      <div class="line dim"><span>ارزش طلای ${fa(fmt2(w))} گرم ۱۸ عیار</span><span>${fmt(r.geram18)} هر گرم</span></div>
-      <div class="line"><span>ارزش کل</span><span>${fmt(s.value)}</span></div>
-      <div class="line neg"><span>اجرت صرافی (${fa(fmt2(fee))}٪)</span><span>${fmt(s.fee)}</span></div>
-      <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmt(s.netPerGram)}</span></div>
-      <div class="line total"><span>مبلغی که دستتان می‌رسد</span><span>${fmt(s.net)} تومان</span></div>`;
+      <div class="line dim"><span>ارزش طلای ${fa(fmt2(w))} گرم ۱۸ عیار</span><span>${fmtT(r.geram18)} هر گرم</span></div>
+      <div class="line"><span>ارزش کل</span><span>${fmtT(s.value)}</span></div>
+      <div class="line neg"><span>اجرت صرافی (${fa(fmt2(fee))}٪)</span><span>${fmtT(s.fee)}</span></div>
+      <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmtT(s.netPerGram)}</span></div>
+      <div class="line total"><span>مبلغی که دستتان می‌رسد</span><span>${fmtT(s.net)} تومان</span></div>`;
   } else res.hidden = true;
 }
 

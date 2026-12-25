@@ -23,8 +23,8 @@ export const LIVE_ERROR_STORAGE = 'نرخ آمد اما ذخیره نشد؛ با
 export const LIVE_ERROR_INVALID = 'نرخ تازه منطقی نبود؛ نرخ قبلی دست‌نخورده ماند.';
 
 export const DEFAULTS = {
-  geram18: 26219000, geram18At: null,
-  coins: { emami: 263320000, bahar: 260000000, baharOld: 258000000, half: 131000000, quarter: 108000000, gram: 39000000 },
+  geram18: 24846000, geram18At: null,
+  coins: { emami: 253000000, bahar: 245000000, half: 131000000, quarter: 72500000, gram: 36000000 },
   ojrat: 7, sood: 7, tax: 9, fee: 1,
   auto: true,
 };
