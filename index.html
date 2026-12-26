@@ -190,6 +190,92 @@
     </div>
   </section>
 
+  <!-- ============ تب دارایی/سبد ============ -->
+  <section class="tab-page" id="page-portfolio">
+    <div id="pf-locked" hidden>
+      <div class="card">
+        <h2>سبدها قفل است</h2>
+        <div class="field"><label for="pf-pin-unlock">رمز قفل (۴ تا ۱۲ رقم)</label><input type="password" id="pf-pin-unlock" inputmode="numeric" autocomplete="off"></div>
+        <button class="btn" id="pf-unlock-btn">باز کردن</button>
+        <div class="hint" id="pf-unlock-msg" role="status"></div>
+      </div>
+    </div>
+    <div id="pf-unlocked">
+      <div class="card">
+        <h2>سبدها</h2>
+        <div class="opts" id="pf-list" role="group" aria-label="سبدها"></div>
+        <div class="row2">
+          <div class="field"><label for="pf-new-name">نام سبد جدید</label><input type="text" id="pf-new-name" maxlength="40" placeholder="مثلاً سبد بلندمدت"></div>
+          <div class="field"><label for="pf-add">&nbsp;</label><button class="btn sec" id="pf-add">افزودن سبد</button></div>
+        </div>
+        <div class="hint" id="pf-msg" role="status"></div>
+      </div>
+      <div class="card">
+        <h2>خلاصه سبد</h2>
+        <div class="result" id="pf-summary"></div>
+        <div class="hint">میانگین موزون شامل هزینه خرید است؛ فروش به همان میانگین از موجودی کم می‌شود.</div>
+      </div>
+      <div class="card">
+        <h2>ثبت تراکنش</h2>
+        <div class="field">
+          <label for="pf-type">نوع</label>
+          <select id="pf-type">
+            <option value="buy">خرید</option>
+            <option value="sell">فروش جزئی</option>
+            <option value="transfer">انتقال بین سبدها</option>
+            <option value="fee">هزینه</option>
+          </select>
+        </div>
+        <div id="pf-transfer-row" hidden>
+          <div class="field"><label for="pf-to">به سبد</label><select id="pf-to"></select></div>
+        </div>
+        <div class="row2">
+          <div class="field" id="pf-weight-row"><label for="pf-weight">وزن (گرم)</label><input type="text" id="pf-weight" inputmode="decimal" min="0" step="any"></div>
+          <div class="field" id="pf-price-row"><label for="pf-price">قیمت هر گرم (تومان)</label><input type="text" id="pf-price" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row2">
+          <div class="field" id="pf-fee-row"><label for="pf-fee">هزینه/کارمزد (تومان)</label><input type="text" id="pf-fee" inputmode="decimal" min="0" step="any"></div>
+          <div class="field" id="pf-amount-row" hidden><label for="pf-amount">مبلغ هزینه (تومان)</label><input type="text" id="pf-amount" inputmode="decimal" min="0" step="any"></div>
+        </div>
+        <div class="row2">
+          <div class="field" id="pf-invoice-row"><label for="pf-invoice">شماره فاکتور</label><input type="text" id="pf-invoice" maxlength="40"></div>
+          <div class="field" id="pf-party-row"><label for="pf-party">طرف حساب</label><input type="text" id="pf-party" maxlength="80"></div>
+        </div>
+        <div class="field"><label for="pf-note">توضیح</label><input type="text" id="pf-note" maxlength="200"></div>
+        <button class="btn" id="pf-add-tx">ثبت</button>
+        <div class="hint" id="pf-tx-msg" role="status"></div>
+      </div>
+      <div class="card">
+        <h2>تراکنش‌ها</h2>
+        <div id="pf-tx-list"></div>
+      </div>
+      <div class="card">
+        <h2>فاکتور</h2>
+        <div class="field"><label for="pf-invoice-select">انتخاب فاکتور</label><select id="pf-invoice-select"></select></div>
+        <div class="result" id="pf-invoice-view" hidden></div>
+        <div class="hint" id="pf-invoice-empty">فاکتوری ثبت نشده است.</div>
+      </div>
+      <div class="card">
+        <h2>قفل سبدها</h2>
+        <div id="pf-pin-setup">
+          <div class="field"><label for="pf-pin-new">رمز جدید (۴ تا ۱۲ رقم)</label><input type="password" id="pf-pin-new" inputmode="numeric" autocomplete="new-password"></div>
+          <button class="btn sec" id="pf-lock-set">تنظیم و قفل کردن</button>
+        </div>
+        <div id="pf-lock-ready" hidden><button class="btn sec" id="pf-lock-btn">قفل کردن</button></div>
+        <div class="hint" id="pf-lock-msg" role="status">قفل فقط دسترسی به این تب را روی همین دستگاه می‌بندد؛ داده‌ها روی دستگاه رمزنگاری نمی‌شوند.</div>
+      </div>
+      <div class="card">
+        <h2>خروجی و پشتیبان</h2>
+        <div class="field"><label for="pf-backup-pass">رمز پشتیبان (حداقل ۴ کاراکتر)</label><input type="password" id="pf-backup-pass" autocomplete="new-password"></div>
+        <button class="btn sec" id="pf-export-btn">خروجی JSON</button>
+        <button class="btn" id="pf-backup-btn">پشتیبان رمزگذاری‌شده</button>
+        <div class="field"><label for="pf-restore-file">فایل پشتیبان یا خروجی</label><input type="file" id="pf-restore-file" accept=".json,application/json"></div>
+        <button class="btn sec" id="pf-restore-btn">بازیابی</button>
+        <div class="hint" id="pf-backup-msg" role="status">خروجی JSON بدون رمز است؛ برای نگهداری امن از پشتیبان رمزگذاری‌شده استفاده کنید.</div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ تب تنظیمات ============ -->
   <section class="tab-page" id="page-settings">
     <div class="card">
@@ -247,10 +333,11 @@
   <button data-tab="buy"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17.5" cy="19.5" r="1.3"/></svg></span>خرید طلا</button>
   <button data-tab="sell"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg></span>فروش</button>
   <button data-tab="coin"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 9.5h3.7a1.5 1.5 0 010 3h-2.4a1.5 1.5 0 000 3H14.5"/></svg></span>سکه</button>
+  <button data-tab="portfolio"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 012-2h11a1 1 0 011 1v2"/><path d="M4 7v10a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2H6a2 2 0 01-2-2z"/><circle cx="16" cy="13.5" r="1"/></svg></span>دارایی</button>
   <button data-tab="settings"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></span>تنظیمات</button>
 </nav>
 
 <script src="engine.js?v=11"></script>
-<script type="module" src="app.js?v=33"></script>
+<script type="module" src="app.js?v=34"></script>
 </body>
 </html>

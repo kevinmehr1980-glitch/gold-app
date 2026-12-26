@@ -218,9 +218,9 @@ check('native sync sends locked/expires and native activity honors lock', trialJ
   trialJs.includes('locked: ev.locked') && read('twa/native/TrialSyncActivity.java').includes('LOCKED') &&
   read('twa/native/TrialSyncActivity.java').includes('getQueryParameter("locked")') &&
   read('twa/native/TrialSyncActivity.java').includes('getBoolean(LOCKED, false)'));
-check('trial.js version/css/cache and license-core included', trialHtml.includes('trial.js?v=11') &&
-  trialHtml.includes('trial.css?v=2') && sw.includes("const CACHE = 'goldyab-v60'") &&
-  /const TRIAL = \[[^\]]*'\.\/trial\.js\?v=11'/.test(sw) && /const TRIAL = \[[^\]]*'\.\/license-core\.js'/.test(sw));
+check('trial.js version/css/cache and license-core included', trialHtml.includes('trial.js?v=12') &&
+  trialHtml.includes('trial.css?v=2') && sw.includes("const CACHE = 'goldyab-v61'") &&
+  /const TRIAL = \[[^\]]*'\.\/trial\.js\?v=12'/.test(sw) && /const TRIAL = \[[^\]]*'\.\/license-core\.js'/.test(sw));
 
 /* ---------- ۶) قرارداد سرور و CLI و اسرار ---------- */
 for (const file of ['license-core.js', 'server/license-lib.php', 'server/license.php', 'server/license-admin.php',

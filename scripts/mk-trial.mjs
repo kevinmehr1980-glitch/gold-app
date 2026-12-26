@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const TRIAL_JS_VERSION = '11';
+export const TRIAL_JS_VERSION = '12';
 
 export function buildTrialHtml(indexSource, trialJsVersion = TRIAL_JS_VERSION) {
   let c = String(indexSource).replace(/^\uFEFF/, '');

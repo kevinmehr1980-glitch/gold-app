@@ -7,6 +7,7 @@ import { storageGet } from './storage.js';
 import { rates, useLive, rateCaption, manualRateCaption, goldRateCaption,
   coinWarning, coinPrice, primaryCoin } from './rates.js';
 import { renderCoin } from './coin.js';
+import { renderPortfolio } from './portfolio.js';
 
 const E = window.GoldEngine;
 // مبالغ محاسبه‌شده در تب‌های خرید و فروش تا هزار تومان گرد می‌شوند (سه رقم آخر نمایش داده نمی‌شود).
@@ -276,5 +277,5 @@ export function renderMelted() {
 }
 
 export function renderAll() {
-  renderRates(); renderBuy(); renderSell(); renderUsed(); renderExchange(); renderMelted(); renderCoin();
+  renderRates(); renderBuy(); renderSell(); renderUsed(); renderExchange(); renderMelted(); renderCoin(); renderPortfolio();
 }

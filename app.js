@@ -6,6 +6,7 @@ import { groupNumericInput } from './input.js';
 import { renderBuy, renderSell, renderUsed, renderExchange, renderMelted, renderAll } from './render.js';
 import { renderChartFromCache, refreshHistory } from './chart.js';
 import { initCoinType, initCoinEvents } from './coin.js';
+import { initPortfolio } from './portfolio.js';
 import { startLive } from './live.js';
 import { initSettings, initSettingsEvents } from './settings.js';
 import { initTabs, initTheme, initIntro } from './ui.js';
@@ -36,13 +37,14 @@ $('c-group').setAttribute('aria-label', 'گروه سکه');
 $('c-type').setAttribute('aria-label', 'نوع سکه');
 $('set-mode').setAttribute('role', 'group');
 $('set-mode').setAttribute('aria-label', 'منبع نرخ');
-for (const id of ['buy-result', 'budget-result', 'sell-result', 'used-result', 'exchange-result', 'melted-result', 'coin-result', 'badge', 'saveBtn']) {
+for (const id of ['buy-result', 'budget-result', 'sell-result', 'used-result', 'exchange-result', 'melted-result', 'coin-result', 'pf-summary', 'pf-tx-list', 'pf-invoice-view', 'badge', 'saveBtn']) {
   $(id).setAttribute('aria-live', 'polite'); $(id).setAttribute('aria-atomic', 'true');
 }
 initIntro();
 initTabs();
 initTheme();
 initCoinType();
+initPortfolio();
 initSettings();
 initAlerts();
 initShare();

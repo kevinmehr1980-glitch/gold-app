@@ -10,26 +10,27 @@
 | GitHub Actions | اجرای هر ۱۰ دقیقه `update-rates.yml`، تست CI و ساخت دستی APK کامل/تریال | workflowهای APK فقط `workflow_dispatch` هستند؛ تست Node/PHP در CI اجرا می‌شود |
 | اندروید TWA واقعی | نصب APK، اینترو، نسخه، به‌روزرسان native، هشدار پس‌زمینه و تریال | نیازمند دستگاه واقعی یا شبیه‌ساز؛ گزارش دستگاه واقعی در مخزن ثبت نشده است |
 
-## نتایج تست‌ها (پس از فاز ۶)
+## نتایج تست‌ها (پس از فاز ۷)
 
 ```bash
 node scripts/mk-trial.mjs --check  # trial.html is in sync
 node engine.test.js                # 21 passed, 0 failed
 node trial-core.test.mjs           # 19 passed, 0 failed
 node upgrade.test.mjs              # 12 passed, 0 failed
-node repo.test.mjs                 # 30 passed, 0 failed
+node repo.test.mjs                 # 31 passed, 0 failed
 node finance.test.mjs              # 52 passed, 0 failed
 node phase3.test.mjs               # 85 passed, 0 failed
 node phase4.test.mjs               # 52 passed, 0 failed
 node phase5.test.mjs               # 65 passed, 0 failed
 node phase6.test.mjs               # 104 passed, 0 failed
+node phase7.test.mjs               # 154 passed, 0 failed
 node scripts/check-release.mjs     # release config ok
 # روی محیط دارای PHP:
 php server/api/tests/pure-test.php
 php server/license-pure-test.php
 ```
 
-- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`؛ اعتبارسنجی به‌روزرسانی (digest/URL/asset)، CSP، SW، سخت‌سازی native/API/trial، workflow انتشار، اسکن اسرار و هماهنگی نسخه در `phase4.test.mjs`؛ امضای RSA/دست‌کاری توکن، مرز انقضا/مهلت آفلاین، برگشت ساعت، دستگاه دیگر، ادغام سه‌محلی، لغو/تمدید، خروجی داده شخصی و قرارداد سرویس/CLI مجوز در `phase5.test.mjs`؛ نمونه‌های مرجع مستقل طلای ساخته‌شده/دست دوم/آب‌شده/تعویض/سکه/حباب/ارزش نظری/سربه‌سر، ورودی نامعتبر، فرضیات و قرارداد رابط/مستندات در `phase6.test.mjs`. جمع فعلی **۴۴۰ تست Node** است.
+- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`؛ اعتبارسنجی به‌روزرسانی (digest/URL/asset)، CSP، SW، سخت‌سازی native/API/trial، workflow انتشار، اسکن اسرار و هماهنگی نسخه در `phase4.test.mjs`؛ امضای RSA/دست‌کاری توکن، مرز انقضا/مهلت آفلاین، برگشت ساعت، دستگاه دیگر، ادغام سه‌محلی، لغو/تمدید، خروجی داده شخصی و قرارداد سرویس/CLI مجوز در `phase5.test.mjs`؛ نمونه‌های مرجع مستقل طلای ساخته‌شده/دست دوم/آب‌شده/تعویض/سکه/حباب/ارزش نظری/سربه‌سر، ورودی نامعتبر، فرضیات و قرارداد رابط/مستندات در `phase6.test.mjs`؛ سبد محلی چندگانه، بازسازی مانده از تراکنش‌ها، فروش جزئی/انتقال/هزینه/فاکتور، میانگین موزون و سود محقق‌شده/نشده، رد فروش بیش از موجودی/ورود تکراری، قفل PIN، خروجی/بازیابی روی محیط خالی و پشتیبان رمزگذاری‌شده در `phase7.test.mjs`. جمع فعلی **۵۹۴ تست Node** است.
 - این تست‌ها از فاز ۱ در `.github/workflows/test.yml` (push/pull_request/dispatch، Node 20) اجرا می‌شوند؛ job `php-api` نیز `php -l` روی همه فایل‌های PHP در `server/` و `pure-test.php`/`license-pure-test.php` را اجرا می‌کند (هنوز در محیط محلی بدون PHP اجرا نشده).
 - آزمایشگاه مرورگر: `html_preview` روی `work-clean/index.html`؛ کلیک `#intro` و سپس بررسی DOM/مقدار فیلدها با `inspectExpression`. برای نمودار می‌توان با تزریق `goldyab.history.v1` در `localStorage` و صدا زدن `renderChartFromCache` از `chart.js` بررسی کرد.
 - تأیید انتشار: دریافت `index.html`، `sw.js`، `render.js`، `net.js` و `trial.html` از GitHub Pages با query زمان‌دار و مقایسه با انتظار (نسخه‌های `?v=`، نام کش، وجود عناصر جدید).
@@ -68,7 +69,7 @@ php server/license-pure-test.php
 - **وب محلی:** فایل `index.html` را با `html_preview` باز کنید، `#intro` را کلیک کنید و با `inspectExpression` مقدار عناصر (`#badge`، `#set-geram18`، `#buy-result`، `#sell-result`، `#chart-days`، `#chart-meta`، `#fx-meta`، `#coin-meta`، `#parsian-meta` و ...) را بررسی کنید. برای تست‌های ماژولار می‌توان `import('./chart.js')` یا `import('./storage.js')` را در همان صفحه اجرا کرد.
 - **وب منتشرشده:** بعد از push، تا ۱–۲ دقیقه صبر و سپس فایل‌ها را با query تصادفی از GitHub Pages بگیرید و رشته‌های نسخه/عناصر مورد انتظار را بررسی کنید.
 - **اندروید:** workflow مورد نظر را در Actions اجرا کنید، artifact را بردارید و روی دستگاه نصب کنید؛ بررسی‌های native (به‌روزرسان، هشدار، تریال) نیاز به دستگاه واقعی دارد و در این محیط خودکار قابل اجرا نیست.
-- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`، `phase5.test.mjs`، `phase6.test.mjs`)، `node scripts/check-release.mjs` و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` روی همه فایل‌های `server/`، `php server/api/tests/pure-test.php` و `php server/license-pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
+- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`، `phase5.test.mjs`، `phase6.test.mjs`، `phase7.test.mjs`)، `node scripts/check-release.mjs` و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` روی همه فایل‌های `server/`، `php server/api/tests/pure-test.php` و `php server/license-pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
 
 ## خطاها و ریسک‌های شناخته‌شده پایه
 
@@ -98,3 +99,6 @@ php server/license-pure-test.php
 | اجرای `mk-trial.mjs` از مسیر اشتباه | شناخته‌شده | باید از ریشه `work-clean` اجرا شود |
 | قفل تیره/سیاه تریال در Preview | محدودیت رندر محیط تست | روی مرورگر/دستگاه واقعی بررسی شود |
 | دو APK کامل/تریال هم‌زمان روی یک گوشی نصب نمی‌شوند | رفتار عمدی/ریسک محصول | به‌خاطر یکسان بودن package ID |
+| قفل سبد فقط دسترسی تب را می‌بندد و داده `localStorage` را رمزنگاری نمی‌کند | شناخته‌شده فاز ۷ | برای محرمانگی در برابر دسترسی به حافظه دستگاه، از پشتیبان رمزگذاری‌شده استفاده شود؛ قفل PIN جایگزین رمزنگاری داده نیست |
+| همگام‌سازی ابری سبد و ویرایش/حذف تراکنش | خارج از فاز ۷ | همگام‌سازی ابری اختیاری است و پیاده‌سازی نشد؛ ویرایش/حذف برای حفظ سوابق در این فاز نیست |
+| نبود پشتیبان‌گیری خودکار سبد | شناخته‌شده فاز ۷ | پاک‌کردن داده مرورگر سبد محلی را پاک می‌کند؛ خروجی/پشتیبان دستی (ساده یا رمزگذاری‌شده) موجود است |

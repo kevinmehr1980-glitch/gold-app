@@ -4,6 +4,7 @@ export const LS_KEY = 'goldyab.settings.v1';
 export const LS_LIVE = 'goldyab.live.v1';
 export const LS_PREV = 'goldyab.prev18.v1'; // گرم ۱۸ در دریافت قبلی، برای درصد تغییر
 export const LS_ALERTS = 'goldyab.alerts.v1'; // آستانه‌های هشدار قیمت و وضعیت عبور
+export const LS_PORTFOLIO = 'goldyab.portfolio.v1'; // سبدهای محلی، تراکنش‌ها و قفل (فاز ۷)
 export const BACKUP_A_URL = 'https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json';
 // نرخ‌های لحظه‌ای که GitHub Actions هر ۱۰ دقیقه در همین ریپو کامیت می‌کند
 export const RATES_URL = 'https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json';
@@ -47,4 +48,5 @@ export const state = {
   coinGroup: 'cbi',
   coinKey: 'emami',
   alerts: null, // هشدارهای قیمت (alerts.js)
+  portfolio: null, // سبدهای محلی و تراکنش‌ها (portfolio.js)
 };

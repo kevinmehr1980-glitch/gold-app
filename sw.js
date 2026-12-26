@@ -1,7 +1,7 @@
 /* کش فایل‌های هم‌مبدأ برای PWA؛ APIها از کش سرویس‌ورکر عبور نمی‌کنند */
-const CACHE = 'goldyab-v60';
-const MODULES = ['./app.js?v=33', './config.js', './freshness-core.js', './util.js', './storage.js', './storage-core.js', './format.js', './format-core.js', './input.js', './rates.js', './net.js', './render.js', './chart.js', './coin.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './alerts-core.js', './share.js', './update.js', './update-core.js', './native.js'];
-const TRIAL = ['./trial.html', './trial.js?v=11', './trial-core.js', './license-core.js', './trial.css?v=2', './trial-manifest.json'];
+const CACHE = 'goldyab-v61';
+const MODULES = ['./app.js?v=34', './config.js', './freshness-core.js', './util.js', './storage.js', './storage-core.js', './format.js', './format-core.js', './input.js', './rates.js', './net.js', './render.js', './chart.js', './coin.js', './portfolio-core.js', './portfolio.js', './live.js', './settings.js', './ui.js', './icons.js', './alerts.js', './alerts-core.js', './share.js', './update.js', './update-core.js', './native.js'];
+const TRIAL = ['./trial.html', './trial.js?v=12', './trial-core.js', './license-core.js', './trial.css?v=2', './trial-manifest.json'];
 const ASSETS = ['./', './index.html', ...TRIAL, './styles.css?v=25', './engine.js?v=11', ...MODULES, './manifest.json',
   './fonts/Abar-VF.woff2', './fonts/AbarFaNum-VF.woff2', './fonts/AbarNoEn-VF.woff2',
   './fonts/Abar-VF.woff', './fonts/AbarFaNum-VF.woff', './fonts/AbarNoEn-VF.woff',
