@@ -250,7 +250,7 @@ function bindEvents() {
   $('pf-add-tx').addEventListener('click', addTransactionFromForm);
   $('pf-invoice-select').addEventListener('change', renderInvoiceView);
   $('pf-lock-set').addEventListener('click', async () => {
-    const pin = $('pf-pin-new').value.trim();
+    const pin = unfa($('pf-pin-new').value.trim());
     let r = await C.setPortfolioPin(state.portfolio, pin);
     if (!r.ok) { setMsg('pf-lock-msg', errText(r.error), true); return; }
     r = C.lockPortfolio(r.db);
@@ -263,7 +263,7 @@ function bindEvents() {
     saveDb(r.db); setMsg('pf-lock-msg', ''); renderPortfolio();
   });
   $('pf-unlock-btn').addEventListener('click', async () => {
-    const pin = $('pf-pin-unlock').value.trim();
+    const pin = unfa($('pf-pin-unlock').value.trim());
     const r = await C.unlockPortfolio(state.portfolio, pin);
     if (!r.ok) { setMsg('pf-unlock-msg', errText(r.error), true); return; }
     saveDb(r.db); $('pf-pin-unlock').value = ''; setMsg('pf-unlock-msg', ''); renderPortfolio();

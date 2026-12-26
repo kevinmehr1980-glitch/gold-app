@@ -21,7 +21,7 @@ state.LIVE = loadLive();
 /* ---------- اتصال رویدادها ---------- */
 // رویداد نمایندگی‌شده، فیلدهای دینامیک تنظیمات را هم پس از بازنشانی پوشش می‌دهد.
 document.addEventListener('input', e => {
-  if (e.target.matches('.app input[inputmode="decimal"], .app input[inputmode="numeric"]')) groupNumericInput(e.target);
+  if (e.target.matches('.app input[inputmode="decimal"]:not([type="password"]), .app input[inputmode="numeric"]:not([type="password"])')) groupNumericInput(e.target);
 });
 ['b-weight', 'b-unit', 'b-ojrat', 'b-sood', 'b-tax', 'b-budget']
   .forEach(id => $(id).addEventListener('input', renderBuy));
@@ -52,7 +52,7 @@ initSettings();
 initAlerts();
 initShare();
 initUpdate();
-document.querySelectorAll('.app input[inputmode="decimal"], .app input[inputmode="numeric"]').forEach(groupNumericInput);
+document.querySelectorAll('.app input[inputmode="decimal"]:not([type="password"]), .app input[inputmode="numeric"]:not([type="password"])').forEach(groupNumericInput);
 renderAll();
 renderChartFromCache();
 renderAnalytics();

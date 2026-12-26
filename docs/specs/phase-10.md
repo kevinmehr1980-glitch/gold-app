@@ -33,7 +33,7 @@
   - اصلاح نرمال‌سازی فرم عددی: پذیرش ارقام فارسی/عربی/لاتین، نقطه اعشار لاتین (`.`) و ممیز فارسی (`٫`)، حذف جداکننده‌های `٬`/`,`/`،`، جلوگیری از صفرهای ابتدایی اضافه، حفظ مکان‌نمای منطقی در حالت RTL/LTR؛ خواندن مقدار با `unfa` سازگار می‌ماند.
   - دسترس‌پذیری خطای فیلد (aria-invalid/aria-errormessage/role=alert) حفظ و تقویت می‌شود.
 - تست جدید `phase10.test.mjs` + به‌روزرسانی تست‌های نسخه/CI/مستندات (`phase5/7/8/9`، `repo.test.mjs`، `.github/workflows/test.yml`، `docs/specs/phase-10.md`، `docs/architecture.md`، `docs/formulas.md` یا بخش طراحی، `docs/testing-baseline.md`، `docs/progress.md`، `README.md`، `AGENTS.md`).
-- ارتقای نسخه/کش: `app.js?v=39`، `styles.css?v=30`، `trial.js?v=17`، `TRIAL_JS_VERSION='17'`، کش `goldyab-v66`؛ بازتولید `trial.html` (و `design-core.js` در `MODULES` سرویس‌ورکر).
+- ارتقای نسخه/کش: `app.js?v=40`، `styles.css?v=30`، `trial.js?v=18`، `TRIAL_JS_VERSION='18'`، کش `goldyab-v67`؛ بازتولید `trial.html` (و `design-core.js` در `MODULES` سرویس‌ورکر).
 - پولیش بعد از تست زنده: کارت نمودار با کاشی‌های آمار (`stats-panel`/`stat-tile`) و برچسب بازه انتخاب‌شده در هدر، و کارت مقایسه بازده با جدول سه‌ستونه (`بازه | ناخالص | خالص`)، علامت +/−، رنگ سبز/قرمز، ستاره/پانویس بازه‌های محدود و یادداشت کوتاه‌تر.
 
 ## فرضیات و محدودیت‌های ثبت‌شده (نیازمند تأیید کسب‌وکار)

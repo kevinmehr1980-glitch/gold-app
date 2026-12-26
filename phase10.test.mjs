@@ -159,7 +159,9 @@ check('ui.js no inline style handlers', !/\son[a-z]+\s*=/.test(uiJs) && !/style\
 // ---------- ۵) input.js: فرم عددی ----------
 check('input.js normalizes Persian/Arabic digits and separators', inputJs.includes('٫') && inputJs.includes('٬') &&
   inputJs.includes('replace(/^0+(?=\\d)/') && inputJs.includes('setSelectionRange'));
-check('input.js keeps invalid input untouched', inputJs.includes('if (!/^\\d*\\.?\\d*$/.test(ascii)) return;'));
+check('input.js keeps invalid input untouched and excludes PIN password fields', inputJs.includes('if (!/^\\d*\\.?\\d*$/.test(ascii)) return;') &&
+  appJs.includes('input[inputmode="numeric"]:not([type="password"])') && inputJs.includes('input[inputmode="numeric"]:not([type="password"])') &&
+  read('portfolio.js').includes("unfa($('pf-pin-new').value.trim())") && read('portfolio.js').includes("unfa($('pf-pin-unlock').value.trim())"));
 check('input.js preserves aria error contract', inputJs.includes('setFieldError') && inputJs.includes('aria-invalid') &&
   inputJs.includes('aria-errormessage') && inputJs.includes("role', 'alert'"));
 check('input.js handles empty input as empty string', inputJs.includes("if (!ascii) { el.value = ''; return; }"));
@@ -180,11 +182,11 @@ check('ui.js updates document theme-color meta and theme button label', uiJs.inc
 // ---------- ۷) نسخه‌ها، کش، trial و CI ----------
 for (const [name, text, token] of [
   ['index styles v30', index, 'styles.css?v=30'], ['trial styles v30', trialHtml, 'styles.css?v=30'],
-  ['index app v39', index, 'app.js?v=39'], ['trial script v17', trialHtml, 'trial.js?v=17'],
-  ['trial.js imports app v39', read('trial.js'), "import('./app.js?v=39')"],
-  ['sw cache v66', sw, "const CACHE = 'goldyab-v66'"], ['sw app v39', sw, './app.js?v=39'],
-  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v17', sw, './trial.js?v=17'],
-  ['sw design-core', sw, './design-core.js'], ['mk-trial v17', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '17'"],
+  ['index app v40', index, 'app.js?v=40'], ['trial script v18', trialHtml, 'trial.js?v=18'],
+  ['trial.js imports app v40', read('trial.js'), "import('./app.js?v=40')"],
+  ['sw cache v67', sw, "const CACHE = 'goldyab-v67'"], ['sw app v40', sw, './app.js?v=40'],
+  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v18', sw, './trial.js?v=18'],
+  ['sw design-core', sw, './design-core.js'], ['mk-trial v18', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '18'"],
 ]) check('version pointer ' + name, text.includes(token));
 check('sw design-core is in MODULES not TRIAL', /const MODULES = \[[^\]]*'\.\/design-core\.js'/.test(sw) &&
   !/const TRIAL = \[[^\]]*'\.\/design-core\.js'/.test(sw));

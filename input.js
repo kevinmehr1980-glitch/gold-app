@@ -52,7 +52,7 @@ export function setFieldError(el, message) {
 }
 // پیام خطا کنار خود فیلد و از طریق accessibility tree به ورودی متصل می‌شود.
 export function initFieldErrors() {
-  document.querySelectorAll('.app input[inputmode="decimal"], .app input[inputmode="numeric"]').forEach(el => {
+  document.querySelectorAll('.app input[inputmode="decimal"]:not([type="password"]), .app input[inputmode="numeric"]:not([type="password"])').forEach(el => {
     if (!el.id) return;
     let error = $(el.id + '-error');
     if (!error) {
@@ -77,7 +77,7 @@ export function readNumber(id, min = 0, max = 1e15, required = false) {
 export function setInput(id, value) {
   const el = $(id);
   el.value = String(value);
-  if (el.matches('input[inputmode="decimal"], input[inputmode="numeric"]')) groupNumericInput(el);
+  if (el.matches('input[inputmode="decimal"]:not([type="password"]), input[inputmode="numeric"]:not([type="password"])')) groupNumericInput(el);
   setFieldError(el, '');
 }
 export function showError(el, text) { el.replaceChildren(); el.textContent = text; el.hidden = false; }

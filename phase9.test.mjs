@@ -293,13 +293,13 @@ check('styles include quiet checkbox and history rows', styles.includes('.check-
   styles.includes('.alert-kind') && styles.includes('.alert-history-head'));
 for (const [name, text, token] of [
   ['index styles v30', index, 'styles.css?v=30'], ['trial styles v30', trialHtml, 'styles.css?v=30'],
-  ['index app v39', index, 'app.js?v=39'], ['trial script v17', trialHtml, 'trial.js?v=17'],
-  ['trial.js imports app v39', read('trial.js'), "import('./app.js?v=39')"],
-  ['sw cache v66', sw, "const CACHE = 'goldyab-v66'"], ['sw app v39', sw, './app.js?v=39'],
-  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v17', sw, './trial.js?v=17'],
+  ['index app v40', index, 'app.js?v=40'], ['trial script v18', trialHtml, 'trial.js?v=18'],
+  ['trial.js imports app v40', read('trial.js'), "import('./app.js?v=40')"],
+  ['sw cache v67', sw, "const CACHE = 'goldyab-v67'"], ['sw app v40', sw, './app.js?v=40'],
+  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v18', sw, './trial.js?v=18'],
 ]) check('version pointer ' + name, text.includes(token));
 check('sw includes alerts modules', sw.includes('./alerts-core.js') && sw.includes('./alerts.js'));
-check('mk-trial version matches trial script', read('scripts/mk-trial.mjs').includes("TRIAL_JS_VERSION = '17'"));
+check('mk-trial version matches trial script', read('scripts/mk-trial.mjs').includes("TRIAL_JS_VERSION = '18'"));
 check('CI runs phase9 and repo test lists it', read('.github/workflows/test.yml').includes('phase9.test.mjs') &&
   read('repo.test.mjs').includes('phase9.test.mjs'));
 
