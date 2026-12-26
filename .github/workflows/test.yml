@@ -41,6 +41,8 @@ jobs:
         run: node phase7.test.mjs
       - name: Phase 8 historical analytics tests
         run: node phase8.test.mjs
+      - name: Phase 9 alert types, silence, history and Android widget tests
+        run: node phase9.test.mjs
 
   php-api:
     runs-on: ubuntu-latest

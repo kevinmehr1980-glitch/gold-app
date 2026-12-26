@@ -10,7 +10,7 @@ const configCode = readFileSync(new URL('./config.js', import.meta.url), 'utf8')
   .replace("from './freshness-core.js'", "from '" + freshnessUrl + "'");
 const config = await import('data:text/javascript;base64,' + Buffer.from(configCode).toString('base64'));
 const { normalizeSettings, normalizeLive, validTime } = await load('./storage-core.js');
-const { normalizeAlertsData } = await load('./alerts-core.js');
+const { normalizeAlertsData, emptyAlerts } = await load('./alerts-core.js');
 
 let pass = 0, fail = 0;
 function check(name, cond, detail = '') {
@@ -62,8 +62,8 @@ check('legacy alerts thresholds and fired preserved', alerts.gold.hi === 2600000
 const badAlerts = normalizeAlertsData({ gold: { hi: -1, lo: 'x' }, coin: null, fired: 'bad' });
 check('invalid alerts sanitized', badAlerts.gold.hi === null && badAlerts.gold.lo === null &&
   badAlerts.coin.hi === null && Object.keys(badAlerts.fired).length === 0);
-check('null alerts returns empty structure', JSON.stringify(normalizeAlertsData(null)) ===
-  JSON.stringify({ gold: { hi: null, lo: null }, coin: { hi: null, lo: null }, fired: {} }));
+check('null alerts returns empty v2 structure', JSON.stringify(normalizeAlertsData(null)) === JSON.stringify(emptyAlerts()) &&
+  normalizeAlertsData(null).v === 2 && normalizeAlertsData(null).quiet.enabled === false);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

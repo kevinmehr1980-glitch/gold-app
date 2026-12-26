@@ -249,3 +249,12 @@ nav.tabs button.active .ic { background: rgba(212,169,67,.16); padding: 0; }
 .trade-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .trade-legend .dot.buy { background: var(--green); }
 .trade-legend .dot.sell { background: var(--red); }
+/* هشدارها: ساعات سکوت و سابقه */
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .82rem; color: var(--text); cursor: pointer; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--gold); }
+.card h2 .btn.small { margin-inline-start: auto; padding: 4px 10px; font-size: .72rem; min-height: 0; }
+.card h2 { display: flex; align-items: center; gap: 8px; }
+.alert-history-row { padding: 8px 0; border-top: 1px solid var(--border); font-size: .8rem; line-height: 1.8; }
+.alert-history-row:first-child { border-top: none; }
+.alert-history-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; font-size: .72rem; color: var(--muted); }
+.alert-kind { color: var(--gold); font-weight: 700; }

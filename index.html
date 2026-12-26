@@ -13,7 +13,7 @@
 <title>طلا‌یاب — نرخ طلا، سکه، دلار و درهم</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="image" href="images/intro.webp">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="styles.css?v=27">
 </head>
 <body class="loading">
 <div class="intro" id="intro" role="button" tabindex="0" aria-label="ورود به طلایاب">
@@ -342,8 +342,25 @@
         <div class="field"><label for="al-coin-hi">سکه امامی: بالاتر از</label><input type="text" id="al-coin-hi" inputmode="decimal"></div>
         <div class="field"><label for="al-coin-lo">سکه امامی: پایین‌تر از</label><input type="text" id="al-coin-lo" inputmode="decimal"></div>
       </div>
+      <div class="row2">
+        <div class="field"><label for="al-pct-up">گرم ۱۸: افزایش ۲۴ ساعته بیش از ٪</label><input type="text" id="al-pct-up" inputmode="decimal"></div>
+        <div class="field"><label for="al-pct-down">گرم ۱۸: کاهش ۲۴ ساعته بیش از ٪</label><input type="text" id="al-pct-down" inputmode="decimal"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="al-bubble-hi">حباب سکه امامی بیش از ٪</label><input type="text" id="al-bubble-hi" inputmode="decimal"></div>
+        <div class="field"><label for="al-profit-target">سود سبد فعال بیش از (تومان)</label><input type="text" id="al-profit-target" inputmode="decimal"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="al-quiet-start">ساعات سکوت: از</label><input type="time" id="al-quiet-start"></div>
+        <div class="field"><label for="al-quiet-end">تا</label><input type="time" id="al-quiet-end"></div>
+      </div>
+      <label class="check-row" for="al-quiet-enabled"><input type="checkbox" id="al-quiet-enabled"><span>در ساعات سکوت هشدار ارسال نشود</span></label>
       <button class="btn sec" id="alertBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره هشدارها</span></button>
       <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند؛ آستانه‌ای را که خالی بگذارید، هشداری برایش نمی‌گیرید.</div>
+    </div>
+    <div class="card">
+      <h2>سابقه هشدارها <button class="btn sec small" id="alert-clear-history" type="button">پاک کردن</button></h2>
+      <div id="alert-history"></div>
     </div>
     <button class="btn" id="saveBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره تنظیمات</span></button>
     <button class="btn sec" id="resetBtn">مقادیر پیش‌فرض</button>
@@ -366,6 +383,6 @@
 </nav>
 
 <script src="engine.js?v=11"></script>
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>

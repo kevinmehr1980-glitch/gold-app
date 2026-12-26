@@ -22,19 +22,26 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
 import java.util.GregorianCalendar;
+import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** بررسی نرخ با JobScheduler حتی پس از بسته‌شدن رابط وب برنامه. */
+/** بررسی نرخ با JobScheduler حتی پس از بسته‌شدن رابط وب برنامه (قیمت، درصد، حباب و سود). */
 public class PriceAlertJobService extends JobService {
     private static final String RATES_URL = "https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/rates.json";
+    private static final String HISTORY_URL = "https://raw.githubusercontent.com/kevinmehr1980-glitch/gold-app/main/data/history.json";
     private static final String POP_URL = "https://raw.githubusercontent.com/iran-market/iran-market.github.io/main/data/popular.json";
     private static final String PRICETO_URL = "https://api.priceto.day/v1/latest/irr/";
     private static final String CHANNEL_ID = "price_alerts";
+    private static final double EMAMI_WEIGHT = 8.133;
+    private static final double EMAMI_PURITY = 0.9;
+    private static final double GOLD_PURITY = 0.75;
+    private static final long TEHRAN_OFFSET_MS = 210L * 60 * 1000;
     private ExecutorService executor;
     private volatile boolean stopped;
     private JobParameters activeJob;
@@ -69,14 +76,18 @@ public class PriceAlertJobService extends JobService {
         try {
             if (TrialSyncActivity.isExpired(this)) return false;
             if (!AlertSyncActivity.hasAlerts(this)) return false;
+            Prices prices = fetchPrices();
+            if (prices == null) return true;
+            storeWidgetPrices(prices);
+            GoldWidgetProvider.updateWidget(this);
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
             NotificationManager notifications = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (Build.VERSION.SDK_INT >= 24 && !notifications.areNotificationsEnabled()) return false;
-            Prices prices = fetchPrices();
-            if (prices == null) return true;
             JSONObject config = AlertSyncActivity.config(this);
             if (config == null || stopped) return false;
+            long now = System.currentTimeMillis();
+            if (AlertSyncActivity.isQuietNow(config, now)) return false;
             SharedPreferences preferences = AlertSyncActivity.prefs(this);
             JSONObject fired;
             try {
@@ -85,7 +96,6 @@ public class PriceAlertJobService extends JobService {
                 fired = new JSONObject();
             }
             boolean changed = false;
-            long now = System.currentTimeMillis();
             for (String item : new String[]{"gold", "coin"}) {
                 Double price = item.equals("gold") ? prices.gold : prices.coin;
                 long at = item.equals("gold") ? prices.goldAt : prices.coinAt;
@@ -102,7 +112,7 @@ public class PriceAlertJobService extends JobService {
                     boolean hit = dir.equals("hi") ? price >= limit : price <= limit;
                     if (hit) {
                         if (!fired.optBoolean(id, false)) {
-                            sendNotification(id, item, dir, price, limit);
+                            sendNotification(id, item, dir, price, limit, now);
                             fired.put(id, true);
                             changed = true;
                         }
@@ -112,6 +122,100 @@ public class PriceAlertJobService extends JobService {
                     }
                 }
             }
+
+            boolean goldFresh = prices.gold != null && prices.gold > 0 && Freshness.isAlertFresh(prices.goldAt, now);
+            boolean coinFresh = prices.coin != null && prices.coin > 0 && Freshness.isAlertFresh(prices.coinAt, now);
+
+            JSONObject pct = config.optJSONObject("pct");
+            if (pct != null && (hasLimit(pct, "up") || hasLimit(pct, "down")
+                    || fired.has("gold-pct-up") || fired.has("gold-pct-down"))) {
+                Double prevGold = fetchHistoryGold24h(now);
+                boolean available = goldFresh && prevGold != null && prevGold > 0;
+                double changePct = available ? (prices.gold - prevGold) / prevGold * 100.0 : 0.0;
+                for (String dir : new String[]{"up", "down"}) {
+                    String id = dir.equals("up") ? "gold-pct-up" : "gold-pct-down";
+                    if (!available) continue;
+                    double limit = pct.optDouble(dir, Double.NaN);
+                    if (!finite(limit) || limit < 0.01) {
+                        if (fired.has(id)) { fired.remove(id); changed = true; }
+                        continue;
+                    }
+                    boolean hit = dir.equals("up") ? changePct >= limit : -changePct >= limit;
+                    if (hit) {
+                        if (!fired.optBoolean(id, false)) {
+                            String title = "افزایش ۲۴ ساعته گرم ۱۸ عیار · هشدار طلایاب";
+                            String body = (dir.equals("up") ? "افزایش" : "کاهش") + " ۲۴ ساعته گرم ۱۸ عیار به "
+                                    + pctText(dir.equals("up") ? changePct : -changePct)
+                                    + " رسید. نرخ فعلی: " + money(prices.gold) + " تومان";
+                            notifyAlert(id, dir.equals("up") ? 4100 : 4110, title, body, now);
+                            fired.put(id, true);
+                            changed = true;
+                        }
+                    } else if (fired.has(id)) {
+                        fired.remove(id);
+                        changed = true;
+                    }
+                }
+            }
+
+            JSONObject bubble = config.optJSONObject("bubble");
+            if (bubble != null && (hasLimit(bubble, "hi") || fired.has("bubble-hi"))) {
+                boolean available = goldFresh && coinFresh;
+                if (available) {
+                    double intrinsic = EMAMI_WEIGHT * (EMAMI_PURITY / GOLD_PURITY) * prices.gold;
+                    double bubblePct = intrinsic > 0 ? (prices.coin - intrinsic) / intrinsic * 100.0 : Double.NaN;
+                    available = finite(bubblePct);
+                    double limit = bubble.optDouble("hi", Double.NaN);
+                    if (!finite(limit) || limit < 0.1) {
+                        if (fired.has("bubble-hi")) { fired.remove("bubble-hi"); changed = true; }
+                    } else if (available) {
+                        boolean hit = bubblePct >= limit;
+                        if (hit) {
+                            if (!fired.optBoolean("bubble-hi", false)) {
+                                String title = "حباب سکه امامی · هشدار طلایاب";
+                                String body = "حباب سکه امامی به " + pctText(bubblePct) + " رسید (آستانه: "
+                                        + pctText(limit) + "). قیمت سکه: " + money(prices.coin) + " تومان";
+                                notifyAlert("bubble-hi", 4200, title, body, now);
+                                fired.put("bubble-hi", true);
+                                changed = true;
+                            }
+                        } else if (fired.has("bubble-hi")) {
+                            fired.remove("bubble-hi");
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
+            JSONObject profitConfig = config.optJSONObject("profit");
+            if (profitConfig != null && (hasLimit(profitConfig, "target") || fired.has("profit-target"))) {
+                JSONObject portfolio = config.optJSONObject("portfolio");
+                if (portfolio != null && goldFresh) {
+                    double weight = portfolio.optDouble("weight", 0);
+                    double cost = portfolio.optDouble("cost", 0);
+                    double realized = portfolio.optDouble("realizedProfit", 0);
+                    if (finite(weight) && finite(cost) && finite(realized)) {
+                        double profit = (weight * prices.gold - cost) + realized;
+                        double limit = profitConfig.optDouble("target", Double.NaN);
+                        if (!finite(limit) || limit < 1) {
+                            if (fired.has("profit-target")) { fired.remove("profit-target"); changed = true; }
+                        } else if (profit >= limit) {
+                            if (!fired.optBoolean("profit-target", false)) {
+                                String title = "سود سبد فعال · هشدار طلایاب";
+                                String body = "سود سبد فعال به " + money(profit) + " تومان رسید (هدف: "
+                                        + money(limit) + " تومان)";
+                                notifyAlert("profit-target", 4300, title, body, now);
+                                fired.put("profit-target", true);
+                                changed = true;
+                            }
+                        } else if (fired.has("profit-target")) {
+                            fired.remove("profit-target");
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
             if (changed) preferences.edit().putString(AlertSyncActivity.FIRED, fired.toString()).apply();
             return false;
         } catch (Exception error) {
@@ -119,11 +223,29 @@ public class PriceAlertJobService extends JobService {
         }
     }
 
-    private void sendNotification(String id, String item, String direction, double price, double limit) {
+    private static boolean hasLimit(JSONObject object, String key) {
+        double limit = object.optDouble(key, Double.NaN);
+        return finite(limit) && limit > 0;
+    }
+
+    private void sendNotification(String id, String item, String direction, double price, double limit, long now) {
+        String title = (item.equals("gold") ? "گرم ۱۸ عیار" : "سکه امامی") + " · هشدار طلایاب";
+        String body = (direction.equals("hi") ? "به بالاتر از " : "به پایین‌تر از ") + money(limit)
+                + " تومان رسید. قیمت فعلی: " + money(price) + " تومان";
+        int notificationId = 4000 + (item.equals("gold") ? 0 : 100) + (direction.equals("hi") ? 0 : 10);
+        notifyAlert(id, notificationId, title, body, now);
+    }
+
+    private void notifyAlert(String id, int notificationId, String title, String body, long now) {
+        showNotification(notificationId, title, body);
+        appendHistory(id, title, body, now);
+    }
+
+    private void showNotification(int notificationId, String title, String body) {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "هشدار قیمت", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("وقتی قیمت طلا یا سکه از آستانه‌ای که تعیین کرده‌اید رد شود");
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "هشدارهای طلایاب", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("هشدار قیمت، درصد، حباب و سود طلا و سکه");
             manager.createNotificationChannel(channel);
         }
         if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return;
@@ -134,9 +256,6 @@ public class PriceAlertJobService extends JobService {
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent content = PendingIntent.getActivity(this, 0, launch,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String title = (item.equals("gold") ? "گرم ۱۸ عیار" : "سکه امامی") + " · هشدار طلایاب";
-        String body = (direction.equals("hi") ? "به بالاتر از " : "به پایین‌تر از ") + money(limit)
-                + " تومان رسید. قیمت فعلی: " + money(price) + " تومان";
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
         Notification notification = builder.setSmallIcon(getApplicationInfo().icon)
@@ -150,16 +269,71 @@ public class PriceAlertJobService extends JobService {
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPriority(Notification.PRIORITY_HIGH)
                 .build();
-        int notificationId = 4000 + (item.equals("gold") ? 0 : 100) + (direction.equals("hi") ? 0 : 10);
         manager.notify(notificationId, notification);
     }
 
+    private void appendHistory(String id, String title, String body, long now) {
+        try {
+            SharedPreferences prefs = AlertSyncActivity.prefs(this);
+            JSONArray previous;
+            try {
+                previous = new JSONArray(prefs.getString(AlertSyncActivity.HISTORY, "[]"));
+            } catch (Exception error) {
+                previous = new JSONArray();
+            }
+            JSONObject entry = new JSONObject();
+            entry.put("id", id);
+            entry.put("title", title);
+            entry.put("body", body);
+            entry.put("at", now);
+            JSONArray next = new JSONArray();
+            next.put(entry);
+            for (int i = 0; i < previous.length() && next.length() < 20; i++) next.put(previous.opt(i));
+            prefs.edit()
+                    .putString(AlertSyncActivity.HISTORY, next.toString())
+                    .putString(GoldWidgetProvider.KEY_LAST_ALERT, title + " · " + timeTehran(now))
+                    .apply();
+        } catch (Exception ignored) { }
+    }
+
+    private void storeWidgetPrices(Prices prices) {
+        SharedPreferences.Editor edit = AlertSyncActivity.prefs(this).edit();
+        if (prices.gold != null && prices.gold > 0) edit.putString(GoldWidgetProvider.KEY_GOLD, money(prices.gold));
+        if (prices.coin != null && prices.coin > 0) edit.putString(GoldWidgetProvider.KEY_COIN, money(prices.coin));
+        else edit.putString(GoldWidgetProvider.KEY_COIN, "");
+        edit.putString(GoldWidgetProvider.KEY_UPDATED, timeTehran(System.currentTimeMillis()));
+        edit.apply();
+    }
+
+    private static String timeTehran(long at) {
+        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("GMT+03:30"));
+        calendar.setTimeInMillis(at);
+        return faDigits(String.format(Locale.US, "%02d:%02d",
+                calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE)));
+    }
+
     private static String money(double value) {
-        String formatted = String.format(java.util.Locale.US, "%,.0f", value);
+        String formatted = String.format(Locale.US, "%,.0f", value);
         StringBuilder result = new StringBuilder(formatted.length());
         for (char c : formatted.toCharArray()) {
-            if (c >= '0' && c <= '9') result.append("۰۱۲۳۴۵۶۷۸۹".charAt(c - '0'));
+            if (c >= '0' && c <= '9') result.append('۰۱۲۳۴۵۶۷۸۹'.charAt(c - '0'));
             else result.append(c == ',' ? '٬' : c);
+        }
+        return result.toString();
+    }
+
+    private static String pctText(double value) {
+        String formatted = String.format(Locale.US, "%.2f", Math.abs(value));
+        if (formatted.endsWith(".00")) formatted = formatted.substring(0, formatted.length() - 3);
+        else if (formatted.endsWith("0")) formatted = formatted.substring(0, formatted.length() - 1);
+        return faDigits(formatted.replace('.', '٫')) + '٪';
+    }
+
+    private static String faDigits(String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            result.append(c >= '0' && c <= '9' ? '۰۱۲۳۴۵۶۷۸۹'.charAt(c - '0') : c);
         }
         return result.toString();
     }
@@ -256,6 +430,33 @@ public class PriceAlertJobService extends JobService {
             } catch (Exception ignored) { }
             return prices;
         } catch (Exception error) {
+            return null;
+        }
+    }
+
+    /** نرخ مرجع ۲۴ ساعت قبل گرم ۱۸ از تاریخچه؛ نزدیک‌ترین نقطه در فاصله حداکثر ۶ ساعت. */
+    private static Double fetchHistoryGold24h(long now) {
+        try {
+            JSONObject root = new JSONObject(readJson(HISTORY_URL));
+            JSONArray points = root.optJSONArray("points");
+            if (points == null || points.length() == 0) return null;
+            long target = now - 24L * 3600 * 1000;
+            long bestDistance = Long.MAX_VALUE;
+            double best = Double.NaN;
+            for (int i = 0; i < points.length(); i++) {
+                JSONArray point = points.optJSONArray(i);
+                if (point == null || point.length() < 2) continue;
+                double t = point.optDouble(0, Double.NaN);
+                double value = point.optDouble(1, Double.NaN);
+                if (!finite(t) || !finite(value) || t <= 0 || value <= 0) continue;
+                long distance = Math.abs((long) t - target);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = value;
+                }
+            }
+            return finite(best) && bestDistance <= 6L * 3600 * 1000 ? best : null;
+        } catch (Exception ignored) {
             return null;
         }
     }

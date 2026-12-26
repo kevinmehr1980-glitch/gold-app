@@ -70,4 +70,13 @@ export function startLive() {
       refreshUsdt();
     }
   });
+  // بازگشت اتصال: دریافت زودهنگام نرخ تازه و بررسی دوباره هشدارها؛ قطع اتصال برنامه را متوقف نمی‌کند.
+  window.addEventListener('online', () => {
+    if (state.S.auto) refreshLive();
+    else checkAlerts();
+  });
+  window.addEventListener('offline', () => {
+    state.liveError = LIVE_ERROR_NETWORK;
+    renderStatus();
+  });
 }

@@ -85,7 +85,7 @@ check('web network and alerts use shared freshness rules',
   read('net.js').includes('isAcceptableTime') && read('alerts.js').includes('isAlertPriceFresh') &&
   read('live.js').includes('shouldReplaceLive'));
 
-for (const test of ['engine.test.js', 'trial-core.test.mjs', 'upgrade.test.mjs', 'repo.test.mjs', 'finance.test.mjs', 'phase3.test.mjs', 'phase4.test.mjs', 'phase5.test.mjs', 'phase6.test.mjs', 'phase7.test.mjs', 'phase8.test.mjs', 'check-release.mjs', 'pure-test.php', 'license-pure-test.php']) {
+for (const test of ['engine.test.js', 'trial-core.test.mjs', 'upgrade.test.mjs', 'repo.test.mjs', 'finance.test.mjs', 'phase3.test.mjs', 'phase4.test.mjs', 'phase5.test.mjs', 'phase6.test.mjs', 'phase7.test.mjs', 'phase8.test.mjs', 'phase9.test.mjs', 'check-release.mjs', 'pure-test.php', 'license-pure-test.php']) {
   check('CI runs ' + test, workflow.includes(test));
 }
 

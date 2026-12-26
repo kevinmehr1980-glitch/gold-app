@@ -10,15 +10,19 @@ APP = ROOT / "app"
 MANIFEST = APP / "src/main/AndroidManifest.xml"
 JAVA_DIR = APP / "src/main/java/com/kevinmehr/goldyab"
 XML_DIR = APP / "src/main/res/xml"
+LAYOUT_DIR = APP / "src/main/res/layout"
 
 if not MANIFEST.is_file():
     raise SystemExit(f"Android manifest not found: {MANIFEST}")
 
 JAVA_DIR.mkdir(parents=True, exist_ok=True)
 XML_DIR.mkdir(parents=True, exist_ok=True)
+LAYOUT_DIR.mkdir(parents=True, exist_ok=True)
 for source in (ROOT / "native").glob("*.java"):
     shutil.copy2(source, JAVA_DIR / source.name)
 shutil.copy2(ROOT / "native/file_paths.xml", XML_DIR / "file_paths.xml")
+shutil.copy2(ROOT / "native/gold_widget_info.xml", XML_DIR / "gold_widget_info.xml")
+shutil.copy2(ROOT / "native/goldyab_widget.xml", LAYOUT_DIR / "goldyab_widget.xml")
 FONTS_DIR = APP / "src/main/assets/fonts"
 FONTS_DIR.mkdir(parents=True, exist_ok=True)
 for font in (ROOT / "fonts").glob("*.ttf"):
@@ -112,11 +116,36 @@ components = """
             <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
         </intent-filter>
     </receiver>
+    <receiver
+        android:name=".GoldWidgetProvider"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/gold_widget_info" />
+    </receiver>
 """
 if "com.kevinmehr.goldyab.fileprovider" not in text:
     if "</application>" not in text:
         raise SystemExit("Application closing tag not found")
     text = text.replace("</application>", components + "  </application>", 1)
+elif ".GoldWidgetProvider" not in text:
+    widget_receiver = """    <receiver
+        android:name=".GoldWidgetProvider"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+            android:name="android.appwidget.provider"
+            android:resource="@xml/gold_widget_info" />
+    </receiver>
+"""
+    if "</application>" not in text:
+        raise SystemExit("Application closing tag not found")
+    text = text.replace("</application>", widget_receiver + "  </application>", 1)
 
 # صفحه راه‌انداز بومی (آیکون بزرگ) خاموش شود تا اینتروی خود برنامه بی‌درنگ دیده شود.
 RES_DIR = APP / "src/main/res"
