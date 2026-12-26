@@ -72,8 +72,8 @@ const appVersion = /APP_VERSION = '([^']+)'/.exec(config)?.[1];
 const appBuild = Number(/APP_BUILD = (\d+)/.exec(config)?.[1]);
 for (const file of ['twa/twa-manifest.json', 'twa/twa-manifest-trial.json']) {
   const m = JSON.parse(read(file));
-  check(file + ' version/build matches config', m.appVersionName === appVersion && Number(m.appVersionCode) === appBuild,
-    `${m.appVersionName}/${m.appVersionCode} vs ${appVersion}/${appBuild}`);
+  check(file + ' version/build matches config', m.appVersion === appVersion && Number(m.appVersionCode) === appBuild,
+    `${m.appVersion}/${m.appVersionCode} vs ${appVersion}/${appBuild}`);
   check(file + ' startUrl has matching native params',
     String(m.startUrl).includes('native_build=' + appBuild) && String(m.startUrl).includes('native_version=' + appVersion));
 }

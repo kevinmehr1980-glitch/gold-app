@@ -21,7 +21,7 @@ export function validateReleaseConfig({ configSource, fullManifest, trialManifes
     if (!manifest || typeof manifest !== 'object') { errors.push(label + ' manifest invalid'); return; }
     if (manifest.packageId !== EXPECTED_PACKAGE) errors.push(label + ' packageId mismatch');
     if (manifest.host !== EXPECTED_HOST) errors.push(label + ' host mismatch');
-    if (manifest.appVersionName !== version) errors.push(label + ' appVersionName mismatch');
+    if ((manifest.appVersion ?? manifest.appVersionName) !== version) errors.push(label + ' appVersion mismatch');
     if (Number(manifest.appVersionCode) !== build) errors.push(label + ' appVersionCode mismatch');
     const startUrl = String(manifest.startUrl || '');
     if (!startUrl.startsWith('/gold-app/')) errors.push(label + ' startUrl path invalid');
