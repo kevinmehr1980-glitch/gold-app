@@ -316,7 +316,7 @@ public class PriceAlertJobService extends JobService {
         String formatted = String.format(Locale.US, "%,.0f", value);
         StringBuilder result = new StringBuilder(formatted.length());
         for (char c : formatted.toCharArray()) {
-            if (c >= '0' && c <= '9') result.append('۰۱۲۳۴۵۶۷۸۹'.charAt(c - '0'));
+            if (c >= '0' && c <= '9') result.append("۰۱۲۳۴۵۶۷۸۹".charAt(c - '0'));
             else result.append(c == ',' ? '٬' : c);
         }
         return result.toString();
@@ -333,7 +333,7 @@ public class PriceAlertJobService extends JobService {
         StringBuilder result = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            result.append(c >= '0' && c <= '9' ? '۰۱۲۳۴۵۶۷۸۹'.charAt(c - '0') : c);
+            result.append(c >= '0' && c <= '9' ? "۰۱۲۳۴۵۶۷۸۹".charAt(c - '0') : c);
         }
         return result.toString();
     }

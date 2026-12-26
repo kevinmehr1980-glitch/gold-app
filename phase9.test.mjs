@@ -358,6 +358,8 @@ check('job service appends history and updates widget data', jobJava.includes('a
 check('job service supports retry/stop and trial/notification gates', jobJava.includes('return true;') &&
   jobJava.includes('onStopJob') && jobJava.includes('TrialSyncActivity.isExpired(this)') &&
   jobJava.includes('POST_NOTIFICATIONS') && jobJava.includes('areNotificationsEnabled()'));
+check('job service formats Persian digits with valid Java string literals', jobJava.includes('"۰۱۲۳۴۵۶۷۸۹".charAt') &&
+  !/'[۰-۹]{2,}'/.test(jobJava));
 check('job service updates widget before quiet/permission early exits', jobJava.indexOf('storeWidgetPrices(prices)') <
   jobJava.indexOf('isQuietNow(config, now)') && jobJava.indexOf('storeWidgetPrices(prices)') <
   jobJava.indexOf('areNotificationsEnabled()'));
