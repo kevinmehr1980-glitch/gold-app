@@ -544,7 +544,7 @@ public class UpdateActivity extends Activity {
         PackageInfo installed;
         try {
             installed = manager.getPackageInfo(getPackageName(), 0);
-        } catch (RuntimeException error) {
+        } catch (PackageManager.NameNotFoundException | RuntimeException error) {
             throw new IOException("نسخه نصب‌شده مشخص نشد");
         }
         long installedCode = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : (long) installed.versionCode;
