@@ -90,14 +90,16 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/36.1.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/36.1.0/aapt"
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          CERT_SHA=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1 | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          CERTS=$("$APKSIGNER" verify --print-certs "$APK")
+          CERT_SHA=$(printf '%s\n' "$CERTS" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d '[:space:]' | tr 'A-F' 'a-f')
           EXPECTED=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr 'A-F' 'a-f')
           if [ -z "$CERT_SHA" ] || [ "$CERT_SHA" != "$EXPECTED" ]; then
             echo "::error::APK signer certificate mismatch"
             exit 1
           fi
           EXPECTED_BADGING=$(node scripts/check-release.mjs --expected-badging)
-          BADGING=$("$AAPT" dump badging "$APK" | head -1)
+          BADGING_OUT=$("$AAPT" dump badging "$APK")
+          BADGING=${BADGING_OUT%%$'\n'*}
           printf '%s\n' "$BADGING" | grep -F "$EXPECTED_BADGING" >/dev/null
           echo "verified: $BADGING"
           sha256sum "$APK" | awk '{print $1}' > "$APK.sha256"
