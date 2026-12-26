@@ -98,6 +98,7 @@ jobs:
             echo "::error::APK signer certificate mismatch"
             exit 1
           fi
+          git checkout -- twa/twa-manifest.json
           EXPECTED_BADGING=$(node scripts/check-release.mjs --expected-badging)
           BADGING_OUT=$("$AAPT" dump badging "$APK")
           BADGING=${BADGING_OUT%%$'\n'*}
