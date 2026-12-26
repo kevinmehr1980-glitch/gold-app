@@ -179,12 +179,12 @@ check('ui.js updates document theme-color meta and theme button label', uiJs.inc
 
 // ---------- ۷) نسخه‌ها، کش، trial و CI ----------
 for (const [name, text, token] of [
-  ['index styles v28', index, 'styles.css?v=28'], ['trial styles v28', trialHtml, 'styles.css?v=28'],
-  ['index app v37', index, 'app.js?v=37'], ['trial script v15', trialHtml, 'trial.js?v=15'],
-  ['trial.js imports app v37', read('trial.js'), "import('./app.js?v=37')"],
-  ['sw cache v64', sw, "const CACHE = 'goldyab-v64'"], ['sw app v37', sw, './app.js?v=37'],
-  ['sw styles v28', sw, './styles.css?v=28'], ['sw trial v15', sw, './trial.js?v=15'],
-  ['sw design-core', sw, './design-core.js'], ['mk-trial v15', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '15'"],
+  ['index styles v29', index, 'styles.css?v=29'], ['trial styles v29', trialHtml, 'styles.css?v=29'],
+  ['index app v38', index, 'app.js?v=38'], ['trial script v16', trialHtml, 'trial.js?v=16'],
+  ['trial.js imports app v38', read('trial.js'), "import('./app.js?v=38')"],
+  ['sw cache v65', sw, "const CACHE = 'goldyab-v65'"], ['sw app v38', sw, './app.js?v=38'],
+  ['sw styles v29', sw, './styles.css?v=29'], ['sw trial v16', sw, './trial.js?v=16'],
+  ['sw design-core', sw, './design-core.js'], ['mk-trial v16', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '16'"],
 ]) check('version pointer ' + name, text.includes(token));
 check('sw design-core is in MODULES not TRIAL', /const MODULES = \[[^\]]*'\.\/design-core\.js'/.test(sw) &&
   !/const TRIAL = \[[^\]]*'\.\/design-core\.js'/.test(sw));
@@ -196,6 +196,28 @@ check('docs mention phase 10', ['docs/architecture.md', 'docs/testing-baseline.m
 check('architecture docs mention design-core.js and new navigation', read('docs/architecture.md').includes('design-core.js') &&
   read('docs/architecture.md').includes('page-home'));
 check('progress records phase 10 tests and status', /phase10\.test\.mjs/.test(read('docs/progress.md')));
+
+// ---------- ۸) پولیش کارت نمودار (بازه واقعی) و کارت مقایسه بازده ----------
+const analyticsJs = read('analytics.js');
+const chartJs = read('chart.js');
+check('yield compare uses a clear 3-column table with signed percentages', analyticsJs.includes('class="yield-table"') &&
+  analyticsJs.includes('scope="col">بازه</th>') && analyticsJs.includes('scope="col">ناخالص</th>') &&
+  analyticsJs.includes('scope="col">خالص</th>') && analyticsJs.includes('function pctSigned') &&
+  analyticsJs.includes('pctSigned(r.grossPct)') && analyticsJs.includes('pctSigned(r.netPct)') &&
+  analyticsJs.includes('dir="ltr"'));
+check('yield compare marks limited ranges once and explains with footnote', analyticsJs.includes('yield-limited') &&
+  analyticsJs.includes('yield-mark') && analyticsJs.includes('بازه‌های ستاره‌دار فقط تا سقف تاریخچه موجود') &&
+  !analyticsJs.includes(' · محدود به تاریخچه') && !analyticsJs.includes('limited.availableFrom'));
+check('chart stats use structured stat tiles instead of cramped result lines', chartJs.includes('class="stats-panel"') &&
+  chartJs.includes('class="stats-range-row"') && chartJs.includes('class="stats-tiles"') &&
+  chartJs.includes('class="stat-tile stat-wide"') && chartJs.includes('class="stat-sub"') &&
+  chartJs.includes('class="stats-empty"'));
+check('chart header shows selected range label and stats show actual range', chartJs.includes('const rangeLabel = A.getRange(rangeKey).label') &&
+  chartJs.includes('days.textContent = rangeLabel') && chartJs.includes('stats-range-label">بازه واقعی'));
+check('polish styles present for yield table and stat tiles', styles.includes('.yield-table') &&
+  styles.includes('.yield-table td.yield-val') && styles.includes('.stats-panel') &&
+  styles.includes('.stats-tiles') && styles.includes('.stat-tile.stat-wide') &&
+  styles.includes('grid-template-columns: repeat(3, minmax(0, 1fr))'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

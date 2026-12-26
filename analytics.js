@@ -17,6 +17,12 @@ function effectiveBuyPct() {
   return r.perGramTotal > 0 ? (r.perGramTotal / 1000 - 1) * 100 : 0;
 }
 
+function pctSigned(n) {
+  if (n == null || !Number.isFinite(n)) return '—';
+  const text = `${fmt2(Math.abs(n))}٪`;
+  return n > 0 ? `+${text}` : n < 0 ? `−${text}` : text;
+}
+
 function renderYieldCompare(history) {
   const el = $('yield-compare');
   if (!el) return;
@@ -24,20 +30,35 @@ function renderYieldCompare(history) {
   const buyPct = effectiveBuyPct();
   const sellPct = Number(S.fee) || 0;
   const rows = A.compareRanges(history, { now: Date.now(), buyCostPct: buyPct, sellFeePct: sellPct });
-  el.innerHTML = rows.map(r => {
+  const limited = rows.find(r => r.ok && r.limitedByHistory);
+  const body = rows.map(r => {
     const label = r.label || A.getRange(r.rangeKey).label;
     if (!r.ok) {
       const msg = (r.error === 'no_data' || r.error === 'insufficient_data') ? 'داده کافی نیست' : '—';
-      return `<div class="line dim"><span>${label}</span><span>${msg}</span></div>`;
+      return `<tr class="yield-row"><td class="yield-range">${label}</td><td class="yield-val yield-empty" colspan="2">${msg}</td></tr>`;
     }
     const clsG = r.grossPct > 0 ? 'pos' : r.grossPct < 0 ? 'neg' : '';
     const clsN = r.netPct > 0 ? 'pos' : r.netPct < 0 ? 'neg' : '';
-    const warn = r.limitedByHistory ? ' · محدود به تاریخچه' : '';
-    return `<div class="line"><span>${label}${warn}</span><span><span class="${clsG}">${fmt2(r.grossPct)}٪</span> <small>ناخالص</small> · <span class="${clsN}">${fmt2(r.netPct)}٪</span> <small>خالص</small></span></div>`;
+    const mark = r.limitedByHistory ? ' <span class="yield-mark" title="محدود به تاریخچه موجود">*</span>' : '';
+    return `<tr class="yield-row${r.limitedByHistory ? ' yield-limited' : ''}">
+      <td class="yield-range">${label}${mark}</td>
+      <td class="yield-val ${clsG}" dir="ltr">${pctSigned(r.grossPct)}</td>
+      <td class="yield-val ${clsN}" dir="ltr">${pctSigned(r.netPct)}</td>
+    </tr>`;
   }).join('');
+  el.innerHTML = `<table class="yield-table" aria-label="مقایسه بازده در بازه‌ها">
+    <thead><tr><th scope="col">بازه</th><th scope="col">ناخالص</th><th scope="col">خالص</th></tr></thead>
+    <tbody>${body}</tbody>
+  </table>`;
   const note = $('yield-note');
   if (note) {
-    note.textContent = `بازده خالص با هزینه خرید ${fmt2(buyPct)}٪ (اجرت/سود/مالیات فعلی) و کارمزد فروش ${fmt2(sellPct)}٪ محاسبه شده است. تاریخچه سکه و ارز موجود نیست؛ مقایسه فقط قیمت طلا و اثر هزینه‌هاست.`;
+    let text = `خالص با هزینه خرید ${fmt2(buyPct)}٪ (اجرت/سود/مالیات) و کارمزد فروش ${fmt2(sellPct)}٪ محاسبه شده است.`;
+    if (limited) {
+      text += ' * بازه‌های ستاره‌دار فقط تا سقف تاریخچه موجود محاسبه شده‌اند؛ تاریخچه سکه و ارز موجود نیست.';
+    } else {
+      text += ' تاریخچه سکه و ارز موجود نیست؛ مقایسه فقط قیمت طلا و اثر هزینه‌هاست.';
+    }
+    note.textContent = text;
   }
 }
 

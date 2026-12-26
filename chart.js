@@ -43,11 +43,12 @@ function renderChart(points) {
   const statsEl = $('chart-stats');
   const notice = $('chart-notice');
   const tradesEl = $('chart-trades');
+  const rangeLabel = A.getRange(rangeKey).label;
   renderRangeButtons();
 
   if (!stats.ok) {
     svg.innerHTML = ''; svg.hidden = true;
-    days.textContent = ''; meta.innerHTML = ''; statsEl.innerHTML = '';
+    days.textContent = rangeLabel; meta.innerHTML = ''; statsEl.innerHTML = '';
     if (tradesEl) { tradesEl.hidden = true; tradesEl.textContent = ''; }
     if (notice) {
       notice.hidden = false;
@@ -58,9 +59,9 @@ function renderChart(points) {
 
   if (stats.count < 2) {
     svg.innerHTML = ''; svg.hidden = true;
-    days.textContent = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+    days.textContent = rangeLabel;
     meta.innerHTML = '';
-    statsEl.innerHTML = '<div class="result"><div class="line dim"><span>برای این بازه حداقل دو نقطه داده لازم است.</span><span></span></div></div>';
+    statsEl.innerHTML = '<div class="stats-panel"><div class="stats-empty">برای این بازه حداقل دو نقطه داده لازم است.</div></div>';
     if (tradesEl) { tradesEl.hidden = true; tradesEl.textContent = ''; }
     if (notice) { notice.hidden = false; notice.textContent = 'داده کافی برای نمودار این بازه موجود نیست.'; }
     return;
@@ -130,7 +131,7 @@ function renderChart(points) {
     ${markerSvg}
     ${ticks}`;
 
-  days.textContent = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+  days.textContent = rangeLabel;
   const change = stats.changeAbs;
   const changeText = change === 0 ? 'بی‌تغییر'
     : `${change > 0 ? '▲' : '▼'} ${fmt(Math.abs(change))} تومان (${fmt2(Math.abs(stats.changePct))}٪)`;
@@ -143,20 +144,42 @@ function renderChart(points) {
 
   const dd = stats.drawdown;
   const daysSpan = (stats.to - stats.from) / 86400000;
+  const rangeText = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+  const ddMax = dd.maxDrawdownPct > 0
+    ? `<span class="stat-value neg">${fmt2(dd.maxDrawdownPct)}٪</span><span class="stat-sub">${fmtM(dd.maxDrawdownAbs)} تومان</span>`
+    : '<span class="stat-value">ندارد</span>';
+  const ddNow = dd.currentDrawdownPct > 0
+    ? `<span class="stat-value neg">${fmt2(dd.currentDrawdownPct)}٪</span>`
+    : '<span class="stat-value">ندارد</span>';
   statsEl.innerHTML = `
-    <div class="result">
-      <div class="line"><span>بازه واقعی</span><span>${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}</span></div>
-      <div class="line dim"><span>پوشش داده</span><span>${fa(stats.count)} نقطه · ${fmt2(daysSpan)} روز</span></div>
-      <div class="line ${dd.maxDrawdownPct > 0 ? 'neg' : 'dim'}"><span>حداکثر افت از سقف</span><span>${dd.maxDrawdownPct > 0 ? `${fmt2(dd.maxDrawdownPct)}٪ (${fmtM(dd.maxDrawdownAbs)} تومان)` : 'ندارد'}</span></div>
-      <div class="line dim"><span>افت جاری از سقف</span><span>${dd.currentDrawdownPct > 0 ? `${fmt2(dd.currentDrawdownPct)}٪` : 'ندارد'}</span></div>
+    <div class="stats-panel">
+      <div class="stats-range-row">
+        <span class="stats-range-label">بازه واقعی</span>
+        <span class="stats-range-value">${rangeText}</span>
+      </div>
+      <div class="stats-tiles">
+        <div class="stat-tile">
+          <span class="stat-label">پوشش داده</span>
+          <span class="stat-value">${fa(stats.count)} نقطه</span>
+          <span class="stat-sub">${fmt2(daysSpan)} روز</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">افت جاری از سقف</span>
+          ${ddNow}
+        </div>
+        <div class="stat-tile stat-wide">
+          <span class="stat-label">حداکثر افت از سقف</span>
+          ${ddMax}
+        </div>
+      </div>
     </div>`;
 
   const notes = [];
   if (stats.limitedByHistory) {
-    notes.push(`بازه درخواستی کامل پوشش داده نشده؛ تاریخچه موجود از ${fa(A.formatJalali(stats.availableFrom))} تا ${fa(A.formatJalali(stats.availableTo))} است و آخرین داده نمایش‌داده‌شده ${fa(A.formatJalali(stats.to))} ${fa(A.formatTehranTime(stats.to))} است.`);
+    notes.push(`بازه درخواستی کامل نیست؛ تاریخچه از ${fa(A.formatJalali(stats.availableFrom))} تا ${fa(A.formatJalali(stats.availableTo))} موجود است (آخرین داده: ${fa(A.formatJalali(stats.to))} ${fa(A.formatTehranTime(stats.to))}).`);
   }
   if (stats.gaps.length) {
-    notes.push(`${fa(stats.gaps.length)} شکاف داده بیش از ۲ ساعت در بازه وجود دارد؛ خط نمودار در شکاف قطع شده است.`);
+    notes.push(`${fa(stats.gaps.length)} شکاف بیش از ۲ ساعته در بازه بود؛ خط نمودار در شکاف‌ها قطع شده است.`);
   }
   if (notice) {
     notice.hidden = !notes.length;
