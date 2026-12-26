@@ -49,4 +49,5 @@ export const state = {
   coinKey: 'emami',
   alerts: null, // هشدارهای قیمت (alerts.js)
   portfolio: null, // سبدهای محلی و تراکنش‌ها (portfolio.js)
+  chartRange: '7d', // بازه نمودار و تحلیل‌های فاز ۸ (chart.js/analytics.js)
 };

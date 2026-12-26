@@ -1,65 +1,120 @@
-/* نمودار هفتگی قیمت هر گرم طلای ۱۸ عیار از data/history.json */
+/* نمودار قیمت گرم ۱۸ عیار با بازه‌های شمسی، شکاف داده، افت، نقاط معامله و آمار بازه (فاز ۸) */
 import { state, HISTORY_URL } from './config.js';
-import { $, validNumber } from './util.js';
-import { fa, fmt, fmt2 } from './format.js';
+import { $ } from './util.js';
+import { fa, fmt, fmt2, gramText } from './format.js';
 import { getJSON } from './net.js';
+import * as A from './analytics-core.js';
 
+const E = window.GoldEngine;
 const LS_HISTORY = 'goldyab.history.v1';
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const W = 320, H = 132, PAD_X = 6, PAD_Y = 14;
-
-function parseHistory(data) {
-  if (!data || !Array.isArray(data.points)) return [];
-  const out = [];
-  for (const p of data.points) {
-    if (!Array.isArray(p)) continue;
-    const t = Number(p[0]), v = Number(p[1]);
-    if (Number.isFinite(t) && validNumber(v, 1e6, 1e9) != null) out.push([t, v]);
-  }
-  return out.sort((a, b) => a[0] - b[0]);
-}
-
-function recent(points) {
-  const cutoff = Date.now() - WEEK_MS;
-  return points.filter(p => p[0] >= cutoff);
-}
+const W = 320, H = 160, PAD_X = 8, PAD_TOP = 14, PAD_BOTTOM = 26;
+const fmtM = n => fmt(E.roundMoneyDisplay(n));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 function loadCached() {
-  try { return parseHistory(JSON.parse(localStorage.getItem(LS_HISTORY) || 'null')); } catch (e) { return []; }
+  try { return A.parseHistory(JSON.parse(localStorage.getItem(LS_HISTORY) || 'null')); } catch (e) { return []; }
 }
 function saveCached(points) {
   try { localStorage.setItem(LS_HISTORY, JSON.stringify({ points })); } catch (e) { /* حافظه در دسترس نیست */ }
 }
 
-function dayLabel(t) {
-  return new Date(t).toLocaleDateString('fa-IR', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Tehran' });
+export function setChartRange(key) {
+  state.chartRange = A.getRange(key).key;
+  return state.chartRange;
+}
+
+function renderRangeButtons() {
+  const rangeKey = A.getRange(state.chartRange || '7d').key;
+  document.querySelectorAll('#chart-ranges [data-range]').forEach(btn => {
+    const on = btn.dataset.range === rangeKey;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
 }
 
 function renderChart(points) {
+  const clean = A.cleanPoints(points);
+  const now = Date.now();
+  const rangeKey = A.getRange(state.chartRange || '7d').key;
+  const stats = A.computeSeriesStats(clean, { rangeKey, now });
   const svg = $('goldChart');
   const meta = $('chart-meta');
   const days = $('chart-days');
-  const pts = recent(points);
-  if (pts.length < 2) {
-    svg.innerHTML = '';
-    svg.hidden = true;
-    days.textContent = '';
-    meta.textContent = 'نمودار بعد از ثبت چند نرخ تازه پر می‌شود.';
+  const statsEl = $('chart-stats');
+  const notice = $('chart-notice');
+  const tradesEl = $('chart-trades');
+  renderRangeButtons();
+
+  if (!stats.ok) {
+    svg.innerHTML = ''; svg.hidden = true;
+    days.textContent = ''; meta.innerHTML = ''; statsEl.innerHTML = '';
+    if (tradesEl) { tradesEl.hidden = true; tradesEl.textContent = ''; }
+    if (notice) {
+      notice.hidden = false;
+      notice.textContent = stats.error === 'no_data' ? 'داده تاریخچه برای این بازه موجود نیست.' : 'داده تاریخچه کافی نیست.';
+    }
     return;
   }
-  const values = pts.map(p => p[1]);
-  const min = Math.min(...values), max = Math.max(...values);
-  const span = max - min || 1;
-  const x = i => PAD_X + (i / (pts.length - 1)) * (W - PAD_X * 2);
-  const y = v => PAD_Y + (1 - (v - min) / span) * (H - PAD_Y * 2);
-  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
-  const area = `${PAD_X},${H - PAD_Y} ${line} ${(W - PAD_X).toFixed(1)},${H - PAD_Y}`;
-  const last = pts[pts.length - 1];
-  const first = pts[0];
-  const change = last[1] - first[1];
-  const pct = first[1] > 0 ? Math.abs(change) / first[1] * 100 : 0;
-  const changeText = change === 0 ? 'بی‌تغییر'
-    : `${change > 0 ? '▲' : '▼'} ${fmt(Math.abs(change))} تومان (${fmt2(pct)}٪)`;
+
+  if (stats.count < 2) {
+    svg.innerHTML = ''; svg.hidden = true;
+    days.textContent = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+    meta.innerHTML = '';
+    statsEl.innerHTML = '<div class="result"><div class="line dim"><span>برای این بازه حداقل دو نقطه داده لازم است.</span><span></span></div></div>';
+    if (tradesEl) { tradesEl.hidden = true; tradesEl.textContent = ''; }
+    if (notice) { notice.hidden = false; notice.textContent = 'داده کافی برای نمودار این بازه موجود نیست.'; }
+    return;
+  }
+
+  const db = state.portfolio;
+  const markers = db ? A.selectTradeMarkers(db.transactions, {
+    portfolioId: db.activeId, from: stats.requestedStart ?? stats.from, to: stats.requestedEnd,
+  }) : [];
+
+  const values = stats.points.map(p => p[1]).concat(markers.map(m => m.pricePerGram));
+  const minVal = Math.min(...values), maxVal = Math.max(...values);
+  const pad = (maxVal - minVal) * 0.06 || Math.max(maxVal * 0.001, 1);
+  const yMin = minVal - pad, yMax = maxVal + pad;
+  const spanY = yMax - yMin || 1;
+  const tMin = stats.points[0][0], tMax = stats.points[stats.points.length - 1][0];
+  const spanX = tMax - tMin || 1;
+  const x = t => PAD_X + ((t - tMin) / spanX) * (W - PAD_X * 2);
+  const y = v => PAD_TOP + (1 - (v - yMin) / spanY) * (H - PAD_TOP - PAD_BOTTOM);
+  const plotBottom = H - PAD_BOTTOM;
+
+  const segments = stats.segments || A.splitSegments(stats.points);
+  let plots = '';
+  for (const seg of segments) {
+    if (seg.length >= 2) {
+      const line = seg.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+      const area = `${x(seg[0][0]).toFixed(1)},${plotBottom} ${line} ${x(seg[seg.length - 1][0]).toFixed(1)},${plotBottom}`;
+      plots += `<polygon points="${area}" fill="url(#chartFill)"/>`;
+      plots += `<polyline points="${line}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    } else {
+      plots += `<circle cx="${x(seg[0][0]).toFixed(1)}" cy="${y(seg[0][1]).toFixed(1)}" r="2.4" fill="var(--gold)"/>`;
+    }
+  }
+  const last = stats.points[stats.points.length - 1];
+  const lastDot = `<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3.2" fill="var(--gold)"/>`;
+
+  // محور شمسی: برای ۲۴ ساعت ساعت تهران و برای بازه‌های بلندتر تاریخ شمسی
+  const isDay = rangeKey === '24h';
+  const tickLabel = t => isDay ? fa(A.formatTehranTime(t)) : fa(A.formatJalali(t, 'md'));
+  const tickTimes = [tMin, tMin + spanX / 2, tMax];
+  const ticks = tickTimes.map((t, i) =>
+    `<text x="${x(t).toFixed(1)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}" class="chart-axis-label">${esc(tickLabel(t))}</text>`).join('');
+  const x0 = x(tMin).toFixed(1), x1 = x(tMax).toFixed(1);
+  const grid = `<line x1="${PAD_X}" y1="${PAD_TOP + 4}" x2="${W - PAD_X}" y2="${PAD_TOP + 4}" class="chart-grid"/>` +
+    `<line x1="${PAD_X}" y1="${plotBottom - 4}" x2="${W - PAD_X}" y2="${plotBottom - 4}" class="chart-grid"/>` +
+    `<line x1="${x0}" y1="${plotBottom}" x2="${x1}" y2="${plotBottom}" class="chart-axis"/>`;
+
+  const markerSvg = markers.map(m => {
+    const tx = Math.min(tMax, Math.max(tMin, m.at));
+    const color = m.type === 'buy' ? 'var(--green)' : 'var(--red)';
+    const label = `${m.type === 'buy' ? 'خرید' : 'فروش'} ${gramText(m.weight)} · ${fmtM(m.pricePerGram)} تومان`;
+    return `<g class="trade-marker"><circle cx="${x(tx).toFixed(1)}" cy="${y(m.pricePerGram).toFixed(1)}" r="4" fill="${color}" stroke="var(--card)" stroke-width="1.2"><title>${esc(label)}</title></circle></g>`;
+  }).join('');
+
   svg.hidden = false;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = `
@@ -69,28 +124,86 @@ function renderChart(points) {
         <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
       </linearGradient>
     </defs>
-    <polygon points="${area}" fill="url(#chartFill)"/>
-    <polyline points="${line}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3.2" fill="var(--gold)"/>`;
-  days.textContent = `${dayLabel(first[0])} تا ${dayLabel(last[0])}`;
+    ${grid}
+    ${plots}
+    ${lastDot}
+    ${markerSvg}
+    ${ticks}`;
+
+  days.textContent = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+  const change = stats.changeAbs;
+  const changeText = change === 0 ? 'بی‌تغییر'
+    : `${change > 0 ? '▲' : '▼'} ${fmt(Math.abs(change))} تومان (${fmt2(Math.abs(stats.changePct))}٪)`;
   meta.innerHTML = `
     <span class="chart-range">
-      <span class="chart-max pos" title="بیشترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>${fmt(max)}</span>
-      <span class="chart-min neg" title="کمترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>${fmt(min)}</span>
+      <span class="chart-max pos" title="بیشترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>${fmt(stats.max.value)}</span>
+      <span class="chart-min neg" title="کمترین"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>${fmt(stats.min.value)}</span>
     </span>
     <span class="chart-change ${change > 0 ? 'pos' : change < 0 ? 'neg' : ''}">${changeText}</span>`;
+
+  const dd = stats.drawdown;
+  const daysSpan = (stats.to - stats.from) / 86400000;
+  statsEl.innerHTML = `
+    <div class="result">
+      <div class="line"><span>بازه واقعی</span><span>${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}</span></div>
+      <div class="line dim"><span>پوشش داده</span><span>${fa(stats.count)} نقطه · ${fmt2(daysSpan)} روز</span></div>
+      <div class="line ${dd.maxDrawdownPct > 0 ? 'neg' : 'dim'}"><span>حداکثر افت از سقف</span><span>${dd.maxDrawdownPct > 0 ? `${fmt2(dd.maxDrawdownPct)}٪ (${fmtM(dd.maxDrawdownAbs)} تومان)` : 'ندارد'}</span></div>
+      <div class="line dim"><span>افت جاری از سقف</span><span>${dd.currentDrawdownPct > 0 ? `${fmt2(dd.currentDrawdownPct)}٪` : 'ندارد'}</span></div>
+    </div>`;
+
+  const notes = [];
+  if (stats.limitedByHistory) {
+    notes.push(`بازه درخواستی کامل پوشش داده نشده؛ تاریخچه موجود از ${fa(A.formatJalali(stats.availableFrom))} تا ${fa(A.formatJalali(stats.availableTo))} است و آخرین داده نمایش‌داده‌شده ${fa(A.formatJalali(stats.to))} ${fa(A.formatTehranTime(stats.to))} است.`);
+  }
+  if (stats.gaps.length) {
+    notes.push(`${fa(stats.gaps.length)} شکاف داده بیش از ۲ ساعت در بازه وجود دارد؛ خط نمودار در شکاف قطع شده است.`);
+  }
+  if (notice) {
+    notice.hidden = !notes.length;
+    notice.textContent = notes.join(' ');
+  }
+  if (tradesEl) {
+    if (markers.length) {
+      const buys = markers.filter(m => m.type === 'buy').length;
+      const sells = markers.length - buys;
+      tradesEl.hidden = false;
+      tradesEl.innerHTML = `<span class="trade-legend"><i class="dot buy"></i>خرید ${fa(buys)}</span>` +
+        `<span class="trade-legend"><i class="dot sell"></i>فروش ${fa(sells)}</span>` +
+        `<span>نقاط معامله سبد فعال روی نمودار علامت‌گذاری شده‌اند.</span>`;
+    } else {
+      tradesEl.hidden = true;
+      tradesEl.textContent = '';
+    }
+  }
+}
+
+export function getHistoryPoints() {
+  return state.history || loadCached();
 }
 
 export function renderChartFromCache() {
-  renderChart(state.history || loadCached());
+  renderChart(getHistoryPoints());
+}
+
+export function initChartRangeEvents() {
+  const box = $('chart-ranges');
+  if (!box) return;
+  box.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-range]');
+    if (!btn) return;
+    setChartRange(btn.dataset.range);
+    renderChartFromCache();
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('goldyab:range'));
+  });
 }
 
 export async function refreshHistory() {
   const d = await getJSON(HISTORY_URL).catch(() => null);
-  const points = parseHistory(d);
+  const points = A.parseHistory(d);
   if (points.length) {
     state.history = points;
     saveCached(points);
   }
   renderChart(state.history || loadCached());
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('goldyab:history'));
 }

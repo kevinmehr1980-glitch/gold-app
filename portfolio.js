@@ -44,6 +44,9 @@ function setMsg(id, text, isError = false) {
 function saveDb(db) {
   state.portfolio = db;
   storageSet(LS_PORTFOLIO, JSON.stringify(db));
+  if (typeof document !== 'undefined' && typeof CustomEvent === 'function') {
+    document.dispatchEvent(new CustomEvent('goldyab:portfolio'));
+  }
 }
 export function loadPortfolio() {
   let raw = null;

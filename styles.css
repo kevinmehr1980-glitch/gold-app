@@ -236,3 +236,16 @@ nav.tabs button.active .ic { background: rgba(212,169,67,.16); padding: 0; }
 .chart-range { display: inline-flex; align-items: center; gap: 12px; }
 .chart-range > span { display: inline-flex; align-items: center; gap: 3px; direction: ltr; font-weight: 700; }
 .chart-range .i { width: 13px; height: 13px; stroke-width: 2.6; }
+.chart-ranges { margin-bottom: 8px; }
+.chart-ranges .opt { min-height: 36px; padding: 4px 8px; font-size: .78rem; }
+.chart-axis-label { fill: var(--muted); font-size: 8px; font-family: inherit; }
+.chart-grid { stroke: var(--border); stroke-width: .6; stroke-dasharray: 2 3; }
+.chart-axis { stroke: var(--border); stroke-width: .8; }
+.chart-stats { margin-top: 8px; }
+.chart-stats .result { margin-top: 0; padding: 10px 12px; }
+.chart-trades { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.chart-trades[hidden] { display: none; }
+.trade-legend { display: inline-flex; align-items: center; gap: 4px; }
+.trade-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.trade-legend .dot.buy { background: var(--green); }
+.trade-legend .dot.sell { background: var(--red); }

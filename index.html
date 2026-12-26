@@ -13,7 +13,7 @@
 <title>طلا‌یاب — نرخ طلا، سکه، دلار و درهم</title>
 <link rel="manifest" href="manifest.json">
 <link rel="preload" as="image" href="images/intro.webp">
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body class="loading">
 <div class="intro" id="intro" role="button" tabindex="0" aria-label="ورود به طلایاب">
@@ -48,11 +48,39 @@
     </div>
     <div class="card">
       <div class="card-head">
-        <h2>نمودار هفتگی <small>گرم ۱۸ عیار</small></h2>
+        <h2 id="chart-title">نمودار قیمت <small>گرم ۱۸ عیار</small></h2>
         <span class="card-meta" id="chart-days"></span>
       </div>
-      <svg id="goldChart" class="chart" viewBox="0 0 320 132" role="img" aria-label="نمودار هفتگی قیمت هر گرم طلای ۱۸ عیار"></svg>
+      <div class="opts chart-ranges" id="chart-ranges" role="group" aria-label="بازه نمودار">
+        <button type="button" class="opt" data-range="24h" aria-pressed="false">۲۴ ساعت</button>
+        <button type="button" class="opt" data-range="3d" aria-pressed="false">۳ روز</button>
+        <button type="button" class="opt on" data-range="7d" aria-pressed="true">۷ روز</button>
+        <button type="button" class="opt" data-range="all" aria-pressed="false">همه</button>
+      </div>
+      <svg id="goldChart" class="chart" viewBox="0 0 320 160" role="img" aria-label="نمودار قیمت هر گرم طلای ۱۸ عیار"></svg>
       <div class="chart-meta" id="chart-meta"></div>
+      <div id="chart-stats" class="chart-stats"></div>
+      <div class="hint" id="chart-notice" role="status" hidden></div>
+      <div class="hint chart-trades" id="chart-trades" hidden></div>
+    </div>
+    <div class="card">
+      <h2>مقایسه بازده</h2>
+      <div id="yield-compare"></div>
+      <div class="hint" id="yield-note"></div>
+    </div>
+    <div class="card">
+      <h2>شبیه‌سازی تاریخی</h2>
+      <div class="field">
+        <label for="sim-amount">مبلغ سرمایه‌گذاری (تومان)</label>
+        <input type="text" id="sim-amount" inputmode="decimal" placeholder="مثلاً ۱۰۰٬۰۰۰٬۰۰۰">
+      </div>
+      <div class="result" id="sim-result"></div>
+      <div class="hint" id="sim-note"></div>
+    </div>
+    <div class="card">
+      <h2>حباب سکه امامی</h2>
+      <div class="result" id="bubble-result"></div>
+      <div class="hint">ارزش نظری بر پایه گرم ۱۸ عیار و خلوص سکه است.</div>
     </div>
     <div class="card" id="mithqalCard" hidden>
       <div class="card-head">
@@ -206,7 +234,7 @@
         <div class="opts" id="pf-list" role="group" aria-label="سبدها"></div>
         <div class="row2">
           <div class="field"><label for="pf-new-name">نام سبد جدید</label><input type="text" id="pf-new-name" maxlength="40" placeholder="مثلاً سبد بلندمدت"></div>
-          <div class="field"><label for="pf-add">&nbsp;</label><button class="btn sec" id="pf-add">افزودن سبد</button></div>
+          <div class="field"><label for="pf-add">&nbsp;</label><button class="btn" id="pf-add">افزودن سبد</button></div>
         </div>
         <div class="hint" id="pf-msg" role="status"></div>
       </div>
@@ -338,6 +366,6 @@
 </nav>
 
 <script src="engine.js?v=11"></script>
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=35"></script>
 </body>
 </html>

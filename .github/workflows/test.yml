@@ -39,6 +39,8 @@ jobs:
         run: node phase6.test.mjs
       - name: Phase 7 local portfolio ledger tests
         run: node phase7.test.mjs
+      - name: Phase 8 historical analytics tests
+        run: node phase8.test.mjs
 
   php-api:
     runs-on: ubuntu-latest

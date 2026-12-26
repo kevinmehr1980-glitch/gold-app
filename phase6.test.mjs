@@ -218,7 +218,7 @@ check('render.js wires all phase 6 calculators through engine', ['E.madeGold', '
 check('coin.js shows theoretical value and break-even but no bubble field', coinJs.includes('E.coinTheoretical') &&
   coinJs.includes('E.coinBreakEven') && !coinJs.includes('coinBubble') && !coinJs.includes('bubble') &&
   /import\s*\{[^}]*\bfmt2\b[^}]*\}\s*from '\.\/format\.js'/.test(coinJs));
-check('UI files do not mention bubble display', !index.includes('حباب') && !renderJs.includes('حباب') && !coinJs.includes('حباب'));
+check('phase 6 coin UI files do not mention bubble display', !renderJs.includes('حباب') && !coinJs.includes('حباب') && !renderJs.includes('coinBubble') && !coinJs.includes('coinBubble'));
 check('app.js listens for phase 6 inputs', ['u-weight', 'x-old-weight', 'm-weight', 'm-fee'].every(id => read('app.js').includes("'" + id + "'")) &&
   read('app.js').includes('renderUsed') && read('app.js').includes('renderExchange') && read('app.js').includes('renderMelted'));
 check('settings apply defaults initializes phase 6 fields', read('settings.js').includes("'m-fee'") && read('settings.js').includes("'u-discount'") && read('settings.js').includes("'x-old-fee'"));
