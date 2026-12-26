@@ -2,23 +2,35 @@
 import { $ } from './util.js';
 import { fa, fmt, unfa } from './format.js';
 
-// جداکننده سه‌رقمی همه فیلدهای عددی با حفظ اعشار و محل مکان‌نما؛ ورودی نامعتبر خطا می‌گیرد.
+// جداکننده سه‌رقمی همه فیلدهای عددی با حفظ اعشار (٫ یا .) و محل مکان‌نما؛ ورودی نامعتبر دست‌نخورده می‌ماند.
 export function groupNumericInput(el) {
-  const raw = el.value, caret = el.selectionStart;
-  const normalized = unfa(raw);
-  if (!/^\d*\.?\d*$/.test(normalized)) return;
-  const dot = normalized.indexOf('.');
-  const integer = dot < 0 ? normalized : normalized.slice(0, dot);
-  const fraction = dot < 0 ? null : normalized.slice(dot + 1);
+  const raw = String(el.value), caret = el.selectionStart;
+  const ascii = raw
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/٫/g, '.')
+    .replace(/[,،٬\s%٪]/g, '');
+  if (!ascii) { el.value = ''; return; }
+  if (!/^\d*\.?\d*$/.test(ascii)) return;
+  const dot = ascii.indexOf('.');
+  const integerRaw = dot < 0 ? ascii : ascii.slice(0, dot);
+  const fraction = dot < 0 ? null : ascii.slice(dot + 1);
+  const integer = integerRaw.replace(/^0+(?=\d)/, '') || '0';
   const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
   const formatted = fa(grouped) + (fraction === null ? '' : '٫' + fa(fraction));
   el.value = formatted;
-  if (caret != null) {
-    let significantAfterCaret = unfa(raw.slice(caret)).replace(/[^\d.]/g, '').length;
+  if (caret != null && typeof el.setSelectionRange === 'function') {
+    const tail = raw.slice(caret)
+      .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/٫/g, '.')
+      .replace(/[,،٬\s%٪]/g, '');
+    let significantAfterCaret = tail.replace(/[^\d.]/g, '').length;
     let pos = formatted.length;
     while (significantAfterCaret > 0 && pos > 0) {
       pos--;
-      if (/[\d.]/.test(unfa(formatted[pos]))) significantAfterCaret--;
+      const ch = formatted[pos];
+      if (/[۰-۹0-9]/.test(ch) || ch === '٫') significantAfterCaret--;
     }
     // مکان‌نما قبل از جداکننده بماند تا Backspace خود رقم را حذف کند، نه فقط «٬» را.
     if (formatted[pos - 1] === '٬') pos--;

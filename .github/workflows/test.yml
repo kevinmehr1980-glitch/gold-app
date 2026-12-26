@@ -43,6 +43,8 @@ jobs:
         run: node phase8.test.mjs
       - name: Phase 9 alert types, silence, history and Android widget tests
         run: node phase9.test.mjs
+      - name: Phase 10 unified design, themes, numeric form and accessibility tests
+        run: node phase10.test.mjs
 
   php-api:
     runs-on: ubuntu-latest

@@ -736,7 +736,7 @@ async function unlockWithEvaluation(ev, claims, rec) {
   document.body.classList.remove('trial-checking');
   if (!appLoaded) {
     appLoaded = true;
-    await import('./app.js?v=36');
+    await import('./app.js?v=37');
     addTrialInfo();
   }
   armNativeSync();

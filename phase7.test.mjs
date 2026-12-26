@@ -294,7 +294,7 @@ check('portfolio UI/core are offline with no network calls', !portfolioJs.includ
   !coreCode.includes('fetch(') && !coreCode.includes('XMLHttpRequest') && !coreCode.includes('https://'));
 check('portfolio wired into app/render/config/sw', read('app.js').includes('initPortfolio') &&
   read('render.js').includes('renderPortfolio') && read('config.js').includes('LS_PORTFOLIO') &&
-  sw.includes('./portfolio-core.js') && sw.includes('./portfolio.js') && sw.includes('app.js?v=36'));
+  sw.includes('./portfolio-core.js') && sw.includes('./portfolio.js') && sw.includes('app.js?v=37'));
 check('CI runs phase7 tests and repo lists it', read('.github/workflows/test.yml').includes('phase7.test.mjs') &&
   read('repo.test.mjs').includes('phase7.test.mjs'));
 check('phase 7 spec and formula docs exist', existsSync(resolve(ROOT, 'docs/specs/phase-07.md')) &&

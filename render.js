@@ -1,5 +1,5 @@
 /* رندر کارت‌ها، تب خرید و تب فروش */
-import { state, LIVE_ERROR_INVALID, LIVE_ERROR_NETWORK, LS_PREV } from './config.js';
+import { state, LIVE_ERROR_INVALID, LIVE_ERROR_NETWORK, LIVE_ERROR_STORAGE, LS_PREV } from './config.js';
 import { $, validNumber } from './util.js';
 import { fa, fmt, fmt2, tomans, gramText, timeFa } from './format.js';
 import { readNumber, showError } from './input.js';
@@ -13,6 +13,36 @@ import { renderAnalytics } from './analytics.js';
 const E = window.GoldEngine;
 // مبالغ محاسبه‌شده در تب‌های خرید و فروش تا هزار تومان گرد می‌شوند (سه رقم آخر نمایش داده نمی‌شود).
 const fmtT = n => fmt(E.roundMoneyDisplay(n));
+
+// وضعیت بارگذاری/آفلاین/خطا در ناحیه مستقل با role=status (دسترس‌پذیر و خوانا)
+export function renderConnectivity() {
+  const el = $('net-state');
+  if (!el) return;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const loading = !!state.S.auto && (state.liveBusy || document.body.classList.contains('loading'));
+  let text = '', kind = '';
+  if (offline) {
+    text = 'اتصال اینترنت قطع است؛ نرخ‌های ذخیره‌شده یا دستی نمایش داده می‌شوند و با برگشت اتصال به‌روزرسانی انجام می‌شود.';
+    kind = 'err';
+  } else if (loading) {
+    text = 'در حال دریافت نرخ‌ها…';
+    kind = 'loading';
+  } else if (state.S.auto && state.liveError === LIVE_ERROR_NETWORK) {
+    text = 'دریافت نرخ ممکن نشد؛ نرخ قبلی نمایش داده می‌شود و دوباره تلاش می‌شود.';
+    kind = 'err';
+  } else if (state.S.auto && state.liveError === LIVE_ERROR_INVALID) {
+    text = 'نرخ دریافتی معتبر نبود؛ نرخ قبلی یا دستی نمایش داده می‌شود.';
+    kind = 'warn';
+  } else if (state.S.auto && state.liveError === LIVE_ERROR_STORAGE) {
+    text = 'ذخیره نرخ در حافظه مرورگر ممکن نشد؛ نرخ‌ها تا بستن برنامه می‌مانند.';
+    kind = 'warn';
+  }
+  el.hidden = !text;
+  el.textContent = text;
+  el.className = 'state-banner' + (kind ? ' ' + kind : '');
+  const main = $('main');
+  if (main) main.setAttribute('aria-busy', String(loading));
+}
 
 // نشان کوتاه زمان طلا؛ زمان هر ردیف داخل خود ردیف نمایش داده می‌شود.
 export function renderStatus(extra) {
@@ -37,6 +67,7 @@ export function renderStatus(extra) {
   b.classList.toggle('stale', !!stale && S.auto);
   b.textContent = text;
   b.title = [title, state.storageWarning ? 'حافظه مرورگر در دسترس نیست' : ''].filter(Boolean).join(' — ');
+  renderConnectivity();
 }
 
 // ارز: زمان به‌روزرسانی یک بار بالای کارت می‌آید؛ زیر هر ردیف فقط اطلاعات همان ارز است.
