@@ -59,11 +59,11 @@ $canonical = [
     'rates' => [
         'gold18' => ['value' => 24846000, 'unit' => 'toman'],
         'mithqal' => ['value' => 26339200],
-        'usd' => ['value' => 95000],
+        'usd' => ['value' => 295000],
         'coin_emami' => ['value' => 253000000],
         'coin_gram' => ['value' => 10],
         'unknown_symbol_test' => ['value' => 10],
-        'usd_buy' => ['value' => 95000, 'unit' => 'rial'],
+        'usd_buy' => ['value' => 295000, 'unit' => 'rial'],
         'eur' => ['value' => 100000, 'at' => goldyab_ms_to_iso($now - 13 * 3600 * 1000)],
         'gbp' => ['value' => 120000, 'source' => 'unknown-source'],
         'aed' => ['value' => 25000, 'at' => goldyab_ms_to_iso($now + 11 * 60 * 1000)],
@@ -84,16 +84,16 @@ check('source label kept', $res['sourceLabel'] === 'primary');
 
 $appPayload = [
     'fetchedAt' => $atIso,
-    'usd' => ['sell' => 95000, 'buy' => 94500],
+    'usd' => ['sell' => 295000, 'buy' => 294500],
     'gold18' => 24846000,
-    'usd_buy' => 94000, // در فرمت اپ نادیده گرفته می‌شود چون از usd.buy پر می‌شود
+    'usd_buy' => 294000, // در فرمت اپ نادیده گرفته می‌شود چون از usd.buy پر می‌شود
     'emami' => ['sell' => 253000000, 'buy' => 252000000],
     'half' => ['sell' => 131000000, 'buy' => 999],
 ];
 $appRes = goldyab_normalize_payload($appPayload, $now, $sources);
 $appMap = [];
 foreach ($appRes['candidates'] as $item) $appMap[$item['symbol']] = $item['value'];
-check('app payload maps usd sell/buy', ($appMap['usd'] ?? null) === 95000.0 && ($appMap['usd_buy'] ?? null) === 94500.0);
+check('app payload maps usd sell/buy', ($appMap['usd'] ?? null) === 295000.0 && ($appMap['usd_buy'] ?? null) === 294500.0);
 check('app payload maps gold18 and coin_emami', ($appMap['gold18'] ?? null) === 24846000.0 && ($appMap['coin_emami'] ?? null) === 253000000.0);
 check('app payload rejects invalid coin buy only', ($appMap['coin_half_buy'] ?? null) === null
     && ($appMap['coin_half'] ?? null) === 131000000.0);
