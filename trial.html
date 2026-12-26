@@ -94,7 +94,7 @@
   <!-- ============ تب خرید طلا ============ -->
   <section class="tab-page" id="page-buy">
     <div class="card">
-      <h2>خرید طلای ۱۸ عیار از صرافی</h2>
+      <h2>خرید طلای ساخته‌شده ۱۸ عیار</h2>
       <div class="row2">
         <div class="field">
           <label>وزن</label>
@@ -126,6 +126,25 @@
       </div>
       <div class="result" id="budget-result" hidden></div>
     </div>
+    <div class="card">
+      <h2>طلای دست دوم <small>۱۸ عیار</small></h2>
+      <div class="row2">
+        <div class="field"><label for="u-weight">وزن (گرم)</label><input type="text" id="u-weight" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label for="u-discount">کسری ٪</label><input type="text" id="u-discount" inputmode="decimal" min="0" max="100" step="any" value="0"></div>
+      </div>
+      <div class="result" id="used-result" hidden></div>
+      <div class="hint">بدون اجرت، سود و مالیات؛ کسری از ارزش طلا کم می‌شود.</div>
+    </div>
+    <div class="card">
+      <h2>تعویض طلا <small>۱۸ عیار</small></h2>
+      <div class="row2">
+        <div class="field"><label for="x-old-weight">وزن طلای قدیم (گرم)</label><input type="text" id="x-old-weight" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label for="x-new-weight">وزن طلای جدید (گرم)</label><input type="text" id="x-new-weight" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      <div class="field"><label for="x-old-fee">کسری طلای قدیم ٪</label><input type="text" id="x-old-fee" inputmode="decimal" min="0" max="100" step="any" value="0"></div>
+      <div class="result" id="exchange-result" hidden></div>
+      <div class="hint">طلای جدید با اجرت، سود و مالیات تنظیمات؛ قدیم با نرخ پایه منهای کسری.</div>
+    </div>
   </section>
 
   <!-- ============ تب فروش ============ -->
@@ -138,6 +157,15 @@
       </div>
       <div id="s-rate-note" class="rate-note" role="status"></div>
       <div class="result" id="sell-result" hidden></div>
+    </div>
+    <div class="card">
+      <h2>طلای آب‌شده <small>۱۸ عیار</small></h2>
+      <div class="row2">
+        <div class="field"><label for="m-weight">وزن (گرم)</label><input type="text" id="m-weight" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label for="m-fee">کسری آب‌شدن ٪</label><input type="text" id="m-fee" inputmode="decimal" min="0" max="100" step="any"></div>
+      </div>
+      <div class="result" id="melted-result" hidden></div>
+      <div class="hint">بدون اجرت، سود و مالیات؛ ارزش = وزن × نرخ گرم ۱۸ منهای کسری.</div>
     </div>
   </section>
 
@@ -159,6 +187,7 @@
         <div class="field"><label>تعداد</label><input type="text" id="c-count" inputmode="numeric" min="1" step="1" value="1"></div>
       </div>
       <div class="result" id="coin-result" hidden></div>
+      <div class="hint">ارزش نظری بر پایه وزن و خلوص سکه و نرخ گرم ۱۸؛ قیمت سربه‌سر با کسر کارمزد فروش.</div>
     </div>
   </section>
 
@@ -204,7 +233,7 @@
       <div class="hint" id="alert-status" role="status">مبلغ‌ها به تومان‌اند؛ آستانه‌ای را که خالی بگذارید، هشداری برایش نمی‌گیرید.</div>
     </div>
     <button class="btn" id="saveBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span>ذخیره تنظیمات</span></button>
-    <button class="btn sec" id="resetBtn">بازگرداندن به مقادیر پیش‌فرض</button>
+    <button class="btn sec" id="resetBtn">مقادیر پیش‌فرض</button>
     <div class="card">
       <h2>درباره برنامه</h2>
       <div class="rate-row"><span class="lbl">نسخه برنامه</span><span class="val" id="app-version"></span></div>
@@ -222,7 +251,7 @@
   <button data-tab="settings"><span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></span>تنظیمات</button>
 </nav>
 
-<script src="engine.js?v=10"></script>
-<script type="module" src="trial.js?v=10"></script>
+<script src="engine.js?v=11"></script>
+<script type="module" src="trial.js?v=11"></script>
 </body>
 </html>

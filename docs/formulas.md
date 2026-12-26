@@ -104,6 +104,97 @@ total         = price * count
 ```
 قیمت بازار سکه‌های بانک مرکزی در فایل نرخ (فروش/خرید) موجود است و شامل حباب بازار می‌شود؛ محاسبه `intrinsic` فقط ارزش طلای ذاتی است و عدد حباب نمایش داده نمی‌شود.
 
+## ماشین‌حساب‌های فاز ۶ (همه ۱۸ عیار)
+
+همه توابع جدید در `engine.js` خالص‌اند، فرضیات را در `CALC_ASSUMPTIONS` و خروجی `assumptions` برمی‌گردانند و در ورودی نامعتبر `valid: false`، `error` و مقادیر عددی `NaN` می‌دهند. توابع قدیمی (`buyGold`، `sellGold`، `coinDeal` و ...) بدون تغییر مانده‌اند.
+
+### طلای ساخته‌شده (نو) — `madeGold`
+ورودی: `weight` (گرم)، `geram18`، `ojratPct`، `soodPct`، `taxPct`. فرمول دقیقاً همان `buyGold` است:
+```
+base  = weight * geram18
+ojrat = base * ojratPct / 100
+sood  = (base + ojrat) * soodPct / 100
+tax   = (ojrat + sood) * taxPct / 100
+total = base + ojrat + sood + tax
+perGramTotal = weight > 0 ? total / weight : 0
+```
+فرض: طلای نو ۱۸ عیار؛ مالیات فقط روی اجرت + سود.
+
+### طلای دست دوم — `usedGold`
+ورودی: `weight`، `geram18`، `discountPct` (۰ تا ۱۰۰، پیش‌فرض ۰).
+```
+base     = weight * geram18
+discount = base * discountPct / 100
+total    = base - discount
+perGramTotal = weight > 0 ? total / weight : 0
+```
+فرض: بدون اجرت ساخت، سود و مالیات؛ کسری توافقی از ارزش پایه کم می‌شود.
+
+### طلای آب‌شده — `meltedGold`
+ورودی: `weight`، `geram18`، `feePct` (۰ تا ۱۰۰، پیش‌فرض ۰).
+```
+value = weight * geram18
+fee   = value * feePct / 100
+net   = value - fee
+perGramTotal = weight > 0 ? net / weight : 0
+```
+فرض: بدون اجرت، سود و مالیات؛ کسری آب‌شدن/عیارسنجی کسر می‌شود.
+
+### تعویض طلا — `exchangeGold`
+ورودی: `oldWeight`، `newWeight`، `geram18`، `ojratPct`، `soodPct`، `taxPct`، `oldFeePct` (پیش‌فرض ۰).
+```
+oldValue  = oldWeight * geram18
+oldFee    = oldValue * oldFeePct / 100
+oldCredit = oldValue - oldFee
+newBase/newOjrat/newSood/newTax/newTotal/newPerGramTotal = فرمول madeGold(newWeight, ...)
+difference = newTotal - oldCredit
+payable    = max(difference, 0)
+refundable = max(-difference, 0)
+```
+فرض: هر دو ۱۸ عیار؛ طلای قدیم با نرخ پایه منهای کسری (بدون لحاظ اجرت قبلی) و طلای جدید با اجرت/سود/مالیات کامل؛ مابه‌التفاوت مثبت پرداختی و منفی برگشتی است.
+
+### ارزش نظری سکه — `coinTheoretical`
+ورودی: `coinKey`، `geram18`، `count` (عدد صحیح ≥ ۱)، و اختیاری `at`/`versions`/`coeff`.
+```
+purity18      = KARAT / 24 = 0.75
+weight18Each  = weightCoin * (purityCoin / purity18)
+intrinsicEach = weight18Each * geram18
+intrinsic     = intrinsicEach * count
+```
+فرض: وزن/خلوص از نسخه ضرایب معتبر در زمان داده‌شده می‌آید؛ سکه ناشناخته یا تعداد نامعتبر رد می‌شود.
+
+### حباب سکه — `coinBubble` (فقط موتور؛ در رابط نمایش داده نمی‌شود)
+ورودی: `price` (قیمت بازار هر سکه)، `coinKey`، `geram18`، `count` و اختیاری‌های ضرایب.
+```
+bubbleEach  = price - intrinsicEach
+bubblePct   = bubbleEach / intrinsicEach * 100
+bubbleTotal = bubbleEach * count
+marketTotal = price * count
+```
+طبق تصمیم قبلی کاربر، عدد حباب در رابط کاربری نمایش داده نمی‌شود؛ این تابع برای محاسبات داخلی و تست است.
+
+### سربه‌سر سکه — `coinBreakEven`
+ورودی: `price`، `coinKey`، `geram18`، `feePct` (۰ تا کمتر از ۱۰۰)، `count` و اختیاری‌های ضرایب.
+```
+keepRatio             = 1 - feePct / 100
+breakEvenMarketEach   = price / keepRatio
+breakEvenGeram18      = breakEvenMarketEach / weight18Each
+requiredGoldChangePct = (breakEvenGeram18 / geram18 - 1) * 100
+```
+فرض: قیمت سربه‌سر گرم ۱۸ نرخی است که ارزش نظری هر سکه پس از کسر کارمزد فروش برابر قیمت خرید شود؛ حباب در نقطه سربه‌سر صفر فرض می‌شود.
+
+### سربه‌سر طلای ساخته‌شده — `goldBreakEven`
+ورودی: `geram18`، `ojratPct`، `soodPct`، `taxPct`، `sellFeePct` (۰ تا کمتر از ۱۰۰).
+```
+buyPerGramTotal      = perGramTotal از madeGold با وزن ۱ گرم
+keepRatio            = 1 - sellFeePct / 100
+currentSellNetPerGram = geram18 * keepRatio
+breakEvenGeram18     = buyPerGramTotal / keepRatio
+difference           = breakEvenGeram18 - geram18
+differencePct        = difference / geram18 * 100
+```
+فرض: طلای ساخته‌شده بعداً با نرخ گرم ۱۸ و کارمزد فروش واردشده فروخته می‌شود.
+
 ## فرمول‌های تأییدنشده / نیازمند تأیید کسب‌وکار
 
 1. خلوص ۰٫۷۵ و رابطه «هر ۱۰۰۰ سوت = ۱ گرم ۱۸ عیار» برای سکه پارسیان به‌عنوان فرض فعلی ثبت شده است.
@@ -111,8 +202,10 @@ total         = price * count
 3. مبنای سود فروشنده روی (ارزش طلا + اجرت) و مبنای مالیات روی (اجرت + سود) عرف فعلی کد است.
 4. گام گرد کردن نمایشی ۱۰۰۰ تومان و حالت nearest برای خرید/فروش، تصمیم محصولی فعلی است.
 5. `effectiveFrom` نسخه `v1` (`2020-01-01`) فقط برای نسخه‌گذاری فنی انتخاب شده و سابقه تاریخی بازار را ادعا نمی‌کند.
+6. فرضیات فاز ۶: طلای دست دوم و آب‌شده بدون اجرت/سود/مالیات و فقط با کسری توافقی؛ در تعویض، طلای قدیم با نرخ پایه منهای کسری و بدون لحاظ اجرت قبلی ارزش‌گذاری می‌شود؛ سربه‌سر سکه با فرض صفرشدن حباب و کسر کارمزد فروش و سربه‌سر طلای ساخته‌شده با فرض فروش با نرخ گرم ۱۸ آینده و کسر کارمزد فروش است. این موارد نیازمند تأیید کسب‌وکار هستند.
 
 ## پوشش تست فعلی
 
 - `engine.test.js`: ۲۱ تست سازگاری و صحت محاسبات پایه (همه پاس)
 - `finance.test.mjs`: ۵۲ تست شامل نمونه‌های مستقل خرید/فروش/بودجه، مرزها/صفرها، گرد کردن، ریال/تومان، ارقام فارسی/عربی، تبدیل عیار، ضرایب تاریخ‌دار و سکه/پارسیان (همه پاس)
+- `phase6.test.mjs`: ۱۰۴ تست شامل نمونه‌های مرجع مستقل برای ماشین‌حساب‌های فاز ۶، ورودی‌های نامعتبر، فرضیات و قرارداد رابط/مستندات (همه پاس)

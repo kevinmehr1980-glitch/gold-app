@@ -153,17 +153,20 @@ export function renderBuy() {
   if (invalid) showError(res, 'وزن را درست وارد کنید و درصدها بین ۰ تا ۱۰۰ باشند.');
   else if (p.w > 0) {
     const weight = E.convertUnits({ value: p.w, from: p.unit, to: 'gram' });
-    const b = E.buyGold({ weight, geram18: r.geram18,
+    const b = E.madeGold({ weight, geram18: r.geram18,
       ojratPct: p.ojratPct, soodPct: p.soodPct, taxPct: p.taxPct });
-    res.hidden = false;
-    res.innerHTML = `
-      <div class="line dim"><span>نرخ هر گرم ۱۸ عیار</span><span>${fmtT(b.perGram)}</span></div>
-      <div class="line"><span>ارزش طلا (${fa(fmt2(weight))} گرم)</span><span>${fmtT(b.base)}</span></div>
-      <div class="line"><span>اجرت ساخت</span><span>${fmtT(b.ojrat)}</span></div>
-      <div class="line"><span>سود فروشنده</span><span>${fmtT(b.sood)}</span></div>
-      <div class="line"><span>مالیات ارزش افزوده</span><span>${fmtT(b.tax)}</span></div>
-      <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmtT(b.perGramTotal)}</span></div>
-      <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmtT(b.total)} تومان</span></div>`;
+    if (!b.valid) showError(res, b.error);
+    else {
+      res.hidden = false;
+      res.innerHTML = `
+        <div class="line dim"><span>نرخ هر گرم ۱۸ عیار</span><span>${fmtT(b.perGram)}</span></div>
+        <div class="line"><span>ارزش طلا (${fa(fmt2(weight))} گرم)</span><span>${fmtT(b.base)}</span></div>
+        <div class="line"><span>اجرت ساخت</span><span>${fmtT(b.ojrat)}</span></div>
+        <div class="line"><span>سود فروشنده</span><span>${fmtT(b.sood)}</span></div>
+        <div class="line"><span>مالیات ارزش افزوده</span><span>${fmtT(b.tax)}</span></div>
+        <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmtT(b.perGramTotal)}</span></div>
+        <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmtT(b.total)} تومان</span></div>`;
+    }
   } else res.hidden = true;
 
   const budget = readNumber('b-budget', 0, 1e15);
@@ -199,6 +202,79 @@ export function renderSell() {
   } else res.hidden = true;
 }
 
+/* ---------- طلای دست دوم ---------- */
+export function renderUsed() {
+  const r = rates();
+  const w = readNumber('u-weight', 0, 1e7);
+  const discount = readNumber('u-discount', 0, 100);
+  const res = $('used-result');
+  if (w === null || discount === null) showError(res, 'وزن را درست وارد کنید و کسری بین ۰ تا ۱۰۰ باشد.');
+  else if (w > 0) {
+    const u = E.usedGold({ weight: w, geram18: r.geram18, discountPct: discount });
+    if (!u.valid) showError(res, u.error);
+    else {
+      res.hidden = false;
+      res.innerHTML = `
+        <div class="line dim"><span>ارزش طلای ${fa(fmt2(w))} گرم ۱۸ عیار</span><span>${fmtT(u.base)}</span></div>
+        <div class="line neg"><span>کسری (${fa(fmt2(discount))}٪)</span><span>${fmtT(u.discount)}</span></div>
+        <div class="line dim"><span>هر گرم تمام‌شده</span><span>${fmtT(u.perGramTotal)}</span></div>
+        <div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmtT(u.total)} تومان</span></div>`;
+    }
+  } else res.hidden = true;
+}
+
+/* ---------- تعویض طلا ---------- */
+export function renderExchange() {
+  const r = rates();
+  const oldW = readNumber('x-old-weight', 0, 1e7);
+  const newW = readNumber('x-new-weight', 0, 1e7);
+  const oldFee = readNumber('x-old-fee', 0, 100);
+  const res = $('exchange-result');
+  if (oldW === null || newW === null || oldFee === null) showError(res, 'وزن‌ها را درست وارد کنید و کسری بین ۰ تا ۱۰۰ باشد.');
+  else if (oldW > 0 || newW > 0) {
+    const x = E.exchangeGold({ oldWeight: oldW, newWeight: newW, geram18: r.geram18,
+      ojratPct: state.S.ojrat, soodPct: state.S.sood, taxPct: state.S.tax, oldFeePct: oldFee });
+    if (!x.valid) showError(res, x.error);
+    else {
+      const finalRow = x.difference >= 0
+        ? `<div class="line total"><span>مبلغ قابل پرداخت</span><span>${fmtT(x.payable)} تومان</span></div>`
+        : `<div class="line total pos"><span>مبلغ برگشتی به شما</span><span>${fmtT(x.refundable)} تومان</span></div>`;
+      res.hidden = false;
+      res.innerHTML = `
+        <div class="line"><span>ارزش طلای قدیم (${fa(fmt2(oldW))} گرم)</span><span>${fmtT(x.oldValue)}</span></div>
+        <div class="line neg"><span>کسری طلای قدیم (${fa(fmt2(oldFee))}٪)</span><span>${fmtT(x.oldFee)}</span></div>
+        <div class="line dim"><span>اعتبار طلای قدیم</span><span>${fmtT(x.oldCredit)}</span></div>
+        <div class="line"><span>ارزش طلای جدید (${fa(fmt2(newW))} گرم)</span><span>${fmtT(x.newBase)}</span></div>
+        <div class="line"><span>اجرت ساخت</span><span>${fmtT(x.newOjrat)}</span></div>
+        <div class="line"><span>سود فروشنده</span><span>${fmtT(x.newSood)}</span></div>
+        <div class="line"><span>مالیات ارزش افزوده</span><span>${fmtT(x.newTax)}</span></div>
+        <div class="line dim"><span>هزینه کامل طلای جدید</span><span>${fmtT(x.newTotal)}</span></div>
+        ${finalRow}`;
+    }
+  } else res.hidden = true;
+}
+
+/* ---------- طلای آب‌شده ---------- */
+export function renderMelted() {
+  const r = rates();
+  const w = readNumber('m-weight', 0, 1e7);
+  const fee = readNumber('m-fee', 0, 100);
+  const res = $('melted-result');
+  if (w === null || fee === null) showError(res, 'وزن را درست وارد کنید و کسری بین ۰ تا ۱۰۰ باشد.');
+  else if (w > 0) {
+    const m = E.meltedGold({ weight: w, geram18: r.geram18, feePct: fee });
+    if (!m.valid) showError(res, m.error);
+    else {
+      res.hidden = false;
+      res.innerHTML = `
+        <div class="line"><span>ارزش طلای ${fa(fmt2(w))} گرم ۱۸ عیار</span><span>${fmtT(m.value)}</span></div>
+        <div class="line neg"><span>کسری آب‌شدن (${fa(fmt2(fee))}٪)</span><span>${fmtT(m.fee)}</span></div>
+        <div class="line dim"><span>هر گرم خالص دریافتی</span><span>${fmtT(m.perGramTotal)}</span></div>
+        <div class="line total"><span>مبلغ دریافتی</span><span>${fmtT(m.net)} تومان</span></div>`;
+    }
+  } else res.hidden = true;
+}
+
 export function renderAll() {
-  renderRates(); renderBuy(); renderSell(); renderCoin();
+  renderRates(); renderBuy(); renderSell(); renderUsed(); renderExchange(); renderMelted(); renderCoin();
 }

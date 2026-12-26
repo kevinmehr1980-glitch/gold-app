@@ -7,28 +7,29 @@
 | Node.js روی سیستم محلی | اجرای تست‌های `engine.test.js` و `trial-core.test.mjs` | فعال؛ تست‌ها بدون وابستگی npm اجرا می‌شوند |
 | مرورگر/Preview محلی با سرور HTTP | بررسی رابط، ماژول‌ها، خرید/فروش/سکه، نمودار (با داده ساختگی/کش محلی) | نیاز به سرور محلی به‌خاطر ES modules؛ در این محیط دسترسی به برخی URLهای خارجی ممکن است CORS/شبکه خطا بدهد |
 | GitHub Pages | بررسی نسخه منتشرشده وب و PWA | `https://kevinmehr1980-glitch.github.io/gold-app/`؛ بعد از push حدود ۱ تا ۲ دقیقه تأخیر انتشار دارد |
-| GitHub Actions | اجرای هر ۱۰ دقیقه `update-rates.yml` و ساخت دستی APK کامل/تریال | workflowهای APK فقط `workflow_dispatch` هستند؛ تست خودکار در CI وجود ندارد |
+| GitHub Actions | اجرای هر ۱۰ دقیقه `update-rates.yml`، تست CI و ساخت دستی APK کامل/تریال | workflowهای APK فقط `workflow_dispatch` هستند؛ تست Node/PHP در CI اجرا می‌شود |
 | اندروید TWA واقعی | نصب APK، اینترو، نسخه، به‌روزرسان native، هشدار پس‌زمینه و تریال | نیازمند دستگاه واقعی یا شبیه‌ساز؛ گزارش دستگاه واقعی در مخزن ثبت نشده است |
 
-## نتایج تست‌ها (پس از فاز ۵)
+## نتایج تست‌ها (پس از فاز ۶)
 
 ```bash
 node scripts/mk-trial.mjs --check  # trial.html is in sync
 node engine.test.js                # 21 passed, 0 failed
 node trial-core.test.mjs           # 19 passed, 0 failed
 node upgrade.test.mjs              # 12 passed, 0 failed
-node repo.test.mjs                 # 29 passed, 0 failed
+node repo.test.mjs                 # 30 passed, 0 failed
 node finance.test.mjs              # 52 passed, 0 failed
 node phase3.test.mjs               # 85 passed, 0 failed
 node phase4.test.mjs               # 52 passed, 0 failed
 node phase5.test.mjs               # 65 passed, 0 failed
+node phase6.test.mjs               # 104 passed, 0 failed
 node scripts/check-release.mjs     # release config ok
 # روی محیط دارای PHP:
 php server/api/tests/pure-test.php
 php server/license-pure-test.php
 ```
 
-- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`؛ اعتبارسنجی به‌روزرسانی (digest/URL/asset)، CSP، SW، سخت‌سازی native/API/trial، workflow انتشار، اسکن اسرار و هماهنگی نسخه در `phase4.test.mjs`؛ امضای RSA/دست‌کاری توکن، مرز انقضا/مهلت آفلاین، برگشت ساعت، دستگاه دیگر، ادغام سه‌محلی، لغو/تمدید، خروجی داده شخصی و قرارداد سرویس/CLI مجوز در `phase5.test.mjs`.
+- پوشش فعلی: فرمول‌های خرید/فروش/بودجه/سکه/پارسیان/تبدیل واحد در `engine.test.js`؛ منطق خالص تریال در `trial-core.test.mjs`؛ مهاجرت تنظیمات/نرخ/هشدار در `upgrade.test.mjs`؛ هماهنگی نسخه/کش/TWA/تریال/CI در `repo.test.mjs`؛ نمونه‌های مستقل مالی/ریال-تومان/گرد کردن/ضرایب تاریخ‌دار در `finance.test.mjs`؛ تازگی و بازه‌های مشترک، هشدار نرخ کهنه، مقایسه موازی و contract امنیتی PHP/schema و هماهنگی JS/PHP/Java در `phase3.test.mjs`؛ اعتبارسنجی به‌روزرسانی (digest/URL/asset)، CSP، SW، سخت‌سازی native/API/trial، workflow انتشار، اسکن اسرار و هماهنگی نسخه در `phase4.test.mjs`؛ امضای RSA/دست‌کاری توکن، مرز انقضا/مهلت آفلاین، برگشت ساعت، دستگاه دیگر، ادغام سه‌محلی، لغو/تمدید، خروجی داده شخصی و قرارداد سرویس/CLI مجوز در `phase5.test.mjs`؛ نمونه‌های مرجع مستقل طلای ساخته‌شده/دست دوم/آب‌شده/تعویض/سکه/حباب/ارزش نظری/سربه‌سر، ورودی نامعتبر، فرضیات و قرارداد رابط/مستندات در `phase6.test.mjs`. جمع فعلی **۴۴۰ تست Node** است.
 - این تست‌ها از فاز ۱ در `.github/workflows/test.yml` (push/pull_request/dispatch، Node 20) اجرا می‌شوند؛ job `php-api` نیز `php -l` روی همه فایل‌های PHP در `server/` و `pure-test.php`/`license-pure-test.php` را اجرا می‌کند (هنوز در محیط محلی بدون PHP اجرا نشده).
 - آزمایشگاه مرورگر: `html_preview` روی `work-clean/index.html`؛ کلیک `#intro` و سپس بررسی DOM/مقدار فیلدها با `inspectExpression`. برای نمودار می‌توان با تزریق `goldyab.history.v1` در `localStorage` و صدا زدن `renderChartFromCache` از `chart.js` بررسی کرد.
 - تأیید انتشار: دریافت `index.html`، `sw.js`، `render.js`، `net.js` و `trial.html` از GitHub Pages با query زمان‌دار و مقایسه با انتظار (نسخه‌های `?v=`، نام کش، وجود عناصر جدید).
@@ -67,7 +68,7 @@ php server/license-pure-test.php
 - **وب محلی:** فایل `index.html` را با `html_preview` باز کنید، `#intro` را کلیک کنید و با `inspectExpression` مقدار عناصر (`#badge`، `#set-geram18`، `#buy-result`، `#sell-result`، `#chart-days`، `#chart-meta`، `#fx-meta`، `#coin-meta`، `#parsian-meta` و ...) را بررسی کنید. برای تست‌های ماژولار می‌توان `import('./chart.js')` یا `import('./storage.js')` را در همان صفحه اجرا کرد.
 - **وب منتشرشده:** بعد از push، تا ۱–۲ دقیقه صبر و سپس فایل‌ها را با query تصادفی از GitHub Pages بگیرید و رشته‌های نسخه/عناصر مورد انتظار را بررسی کنید.
 - **اندروید:** workflow مورد نظر را در Actions اجرا کنید، artifact را بردارید و روی دستگاه نصب کنید؛ بررسی‌های native (به‌روزرسان، هشدار، تریال) نیاز به دستگاه واقعی دارد و در این محیط خودکار قابل اجرا نیست.
-- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`، `phase5.test.mjs`)، `node scripts/check-release.mjs` و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` روی همه فایل‌های `server/`، `php server/api/tests/pure-test.php` و `php server/license-pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
+- **تست‌ها:** همیشه همه تست‌های Node (`engine.test.js`، `trial-core.test.mjs`، `upgrade.test.mjs`، `repo.test.mjs`، `finance.test.mjs`، `phase3.test.mjs`، `phase4.test.mjs`، `phase5.test.mjs`، `phase6.test.mjs`)، `node scripts/check-release.mjs` و `node scripts/mk-trial.mjs --check` را قبل و بعد از تغییر اجرا کنید؛ روی محیط دارای PHP نیز `php -l` روی همه فایل‌های `server/`، `php server/api/tests/pure-test.php` و `php server/license-pure-test.php` را اجرا کنید. CI نیز همین‌ها را اجرا می‌کند.
 
 ## خطاها و ریسک‌های شناخته‌شده پایه
 
@@ -85,7 +86,7 @@ php server/license-pure-test.php
 | نبود PHP/Java محلی برای تست جدید | شناخته‌شده محیط | `license-pure-test.php` و lint PHP در CI پس از push اجرا می‌شوند؛ `TrialSyncActivity` جدید نیازمند بیلد APK/تست دستگاه است |
 | SHA اختیاری در به‌روزرسان APK | رفع‌شده در کد فاز ۴ (نیازمند بیلد APK) | `update-core.js` و `UpdateActivity` حالا digest معتبر SHA-256 را الزام می‌کنند، URL/redirect را محدود می‌کنند و package/version را پیش از نصب بررسی می‌کنند؛ APK فعلی 1.0.18 بازسازی نشده |
 | rate limit/هدرهای امنیتی API و trial | کد فاز ۴ آماده؛ استقرار روی هاست در انتظار تأیید | جدول `api_rate_limits` و توابع bootstrap اضافه شدند؛ نسخه مستقر فعلی هنوز فاقد آن‌هاست |
-| تعارض دامنه نقشه با «فقط ۱۸ عیار/حذف حباب» | نیاز به تصمیم کاربر (فاز ۶/۸) | نقشه حباب/انواع طلا/مقایسه می‌خواهد ولی دامنه فعلی محدود است |
+| تعارض دامنه نقشه با «فقط ۱۸ عیار/حذف حباب» | تا حدی رفع‌شده در فاز ۶ | محاسبه حباب/ارزش نظری/سربه‌سر و انواع طلای ۱۸ عیار به موتور اضافه شد؛ طبق تصمیم قبلی کاربر عدد حباب در رابط نمایش داده نمی‌شود و عیار غیر ۱۸ در UI نیست؛ مقایسه بازده/چندبازه در فاز ۸ نیازمند تصمیم دامنه است |
 | نبود سرور PHP/MariaDB عملیاتی و استقرار API | تا حد زیادی رفع شد (فاز ۳) | API روی DirectAdmin با DB واقعی مستقر و ingest/cron تأیید شد؛ ۱۴ روز مقایسه موازی در جریان است و تست PHP/CI محلی اجرا نشده |
 | APK فعلی فاقد کد جدید تازگی هشدار | باز (فاز ۳/۹) | `Freshness.java`/`PriceAlertJobService.java` به‌روز شده‌اند ولی APK 1.0.18 بازسازی نشده است |
 | احراز هویت مدیریتی API | باز (فاز ۱۱) | CORS محدود، توکن ingest و مسدودسازی lib اعمال شده است؛ rate limit در فاز ۴ اضافه شد اما نیازمند استقرار روی هاست است |

@@ -14,7 +14,7 @@ import { syncBackgroundAlerts } from './alerts.js';
 const E = window.GoldEngine;
 
 function applyCalculationDefaults() {
-  for (const [id, value] of Object.entries({ 'b-ojrat': state.S.ojrat, 'b-sood': state.S.sood, 'b-tax': state.S.tax, 's-fee': state.S.fee })) setInput(id, value);
+  for (const [id, value] of Object.entries({ 'b-ojrat': state.S.ojrat, 'b-sood': state.S.sood, 'b-tax': state.S.tax, 's-fee': state.S.fee, 'm-fee': state.S.fee, 'u-discount': 0, 'x-old-fee': 0 })) setInput(id, value);
 }
 export function connectLabels() {
   document.querySelectorAll('.field label').forEach(label => {

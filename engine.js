@@ -22,6 +22,43 @@ const ROUNDING = Object.freeze({
 // فهرست وزن‌های رایج سکه پارسیان (سوت)؛ هر ۱۰۰۰ سوت = ۱ گرم طلای ۱۸ عیار.
 const PERSIAN_SOTS = Object.freeze([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500]);
 
+// فرضیات قابل نمایش هر ماشین‌حساب (فاز ۶). متن‌ها کوتاه و بدون ادعای منبع بازار هستند.
+const CALC_ASSUMPTIONS = Object.freeze({
+  made: Object.freeze([
+    'طلای نو ۱۸ عیار؛ ارزش طلا = وزن × نرخ گرم ۱۸.',
+    'اجرت ساخت و سود روی درصدهای واردشده و مالیات فقط روی اجرت + سود است.',
+  ]),
+  used: Object.freeze([
+    'طلای دست دوم ۱۸ عیار؛ بدون اجرت، سود و مالیات.',
+    'کسری توافقی از ارزش پایه طلا (وزن × نرخ گرم ۱۸) کم می‌شود.',
+  ]),
+  melted: Object.freeze([
+    'طلای آب‌شده ۱۸ عیار؛ بدون اجرت، سود و مالیات.',
+    'کسری آب‌شدن/عیارسنجی از ارزش پایه طلا (وزن × نرخ گرم ۱۸) کم می‌شود.',
+  ]),
+  exchange: Object.freeze([
+    'طلای قدیم و جدید هر دو ۱۸ عیار هستند.',
+    'طلای قدیم با نرخ پایه گرم ۱۸ منهای کسری توافقی ارزش‌گذاری می‌شود؛ اجرت قبلی در اعتبار قدیم لحاظ نمی‌شود.',
+    'طلای جدید با اجرت، سود و مالیات کامل محاسبه می‌شود؛ مابه‌التفاوت مثبت پرداختی مشتری و منفی برگشتی به اوست.',
+  ]),
+  coinTheoretical: Object.freeze([
+    'ارزش نظری هر سکه = وزن سکه × (خلوص ÷ ۰٫۷۵) × نرخ گرم ۱۸.',
+    'وزن و خلوص از ضرایب تاریخ‌دار همان زمان محاسبه گرفته می‌شود.',
+  ]),
+  coinBubble: Object.freeze([
+    'حباب هر سکه = قیمت بازار − ارزش نظری هر سکه.',
+    'درصد حباب نسبت به ارزش نظری محاسبه می‌شود؛ این مقدار فقط در موتور است و در رابط نمایش داده نمی‌شود.',
+  ]),
+  coinBreakEven: Object.freeze([
+    'قیمت سربه‌سر گرم ۱۸ نرخی است که ارزش نظری هر سکه پس از کسر کارمزد فروش برابر قیمت خرید شود.',
+    'حباب در نقطه سربه‌سر صفر فرض می‌شود؛ کارمزد فروش بیرون از قیمت بازار اعمال می‌شود.',
+  ]),
+  goldBreakEven: Object.freeze([
+    'قیمت سربه‌سر گرم ۱۸ برای طلای ساخته‌شده = هزینه تمام‌شده هر گرم ÷ (۱ − کارمزد فروش).',
+    'فرض می‌شود طلای ساخته‌شده بعداً با نرخ گرم ۱۸ و کارمزد فروش واردشده فروخته شود.',
+  ]),
+});
+
 // نسخه‌های ضرایب. برای تغییر آینده ضرایب، یک نسخه جدید با effectiveFrom اضافه کنید
 // و نسخه‌های قبلی را دست‌نخورده نگه دارید تا نتیجه محاسبات تاریخی عوض نشود.
 const COEFFICIENT_DEFS = Object.freeze([
@@ -219,6 +256,180 @@ function coinDeal({ price, count, coinKey, geram18, at, versions, coeff }) {
   return { title: coin.title, intrinsicEach, intrinsic, total };
 }
 
+/* ---------- ماشین‌حساب‌های تکمیلی فاز ۶ (همه ۱۸ عیار) ---------- */
+function isCalcNumber(value, min = 0, max = Infinity) {
+  return Number.isFinite(value) && value >= min && value <= max;
+}
+function isCalcPct(value) {
+  return isCalcNumber(value, 0, 100);
+}
+function invalidCalc(kind, fields, error) {
+  const out = {
+    valid: false, kind, karat: 18, error,
+    assumptions: CALC_ASSUMPTIONS[kind] || Object.freeze([]),
+  };
+  for (const field of fields) out[field] = NaN;
+  return out;
+}
+
+/** طلای ساخته‌شده (نو) ۱۸ عیار؛ نسخهٔ دارای اعتبارسنجی و فرضیات از خرید صرافی */
+function madeGold({ weight, geram18, ojratPct = 0, soodPct = 0, taxPct = 0 } = {}) {
+  const fields = ['weight', 'weightGram', 'perGram', 'base', 'ojrat', 'sood', 'tax', 'total', 'perGramTotal'];
+  if (!isCalcNumber(weight) || !isCalcNumber(geram18, Number.MIN_VALUE) ||
+      !isCalcPct(ojratPct) || !isCalcPct(soodPct) || !isCalcPct(taxPct)) {
+    return invalidCalc('made', fields, 'وزن، نرخ گرم ۱۸ یا درصدهای خرید نامعتبر است.');
+  }
+  const b = buyGold({ weight, geram18, ojratPct, soodPct, taxPct });
+  return {
+    valid: true, kind: 'made', karat: 18, weight, weightGram: weight,
+    perGram: geram18, ...b,
+    assumptions: CALC_ASSUMPTIONS.made,
+  };
+}
+
+/** طلای دست دوم ۱۸ عیار: ارزش پایه منهای کسری توافقی؛ بدون اجرت/سود/مالیات */
+function usedGold({ weight, geram18, discountPct = 0 } = {}) {
+  const fields = ['weight', 'base', 'discount', 'total', 'perGram', 'perGramTotal'];
+  if (!isCalcNumber(weight) || !isCalcNumber(geram18, Number.MIN_VALUE) || !isCalcPct(discountPct)) {
+    return invalidCalc('used', fields, 'وزن، نرخ گرم ۱۸ یا درصد کسری نامعتبر است.');
+  }
+  const base = weight * geram18;
+  const discount = base * (discountPct / 100);
+  const total = base - discount;
+  const perGram = weight > 0 ? total / weight : 0;
+  return {
+    valid: true, kind: 'used', karat: 18, weight, perGram: geram18,
+    base, discount, total, perGramTotal: perGram,
+    assumptions: CALC_ASSUMPTIONS.used,
+  };
+}
+
+/** طلای آب‌شده ۱۸ عیار: ارزش پایه منهای کسری آب‌شدن/عیارسنجی؛ بدون اجرت/سود/مالیات */
+function meltedGold({ weight, geram18, feePct = 0 } = {}) {
+  const fields = ['weight', 'value', 'fee', 'net', 'perGram', 'perGramTotal'];
+  if (!isCalcNumber(weight) || !isCalcNumber(geram18, Number.MIN_VALUE) || !isCalcPct(feePct)) {
+    return invalidCalc('melted', fields, 'وزن، نرخ گرم ۱۸ یا درصد کسری نامعتبر است.');
+  }
+  const value = weight * geram18;
+  const fee = value * (feePct / 100);
+  const net = value - fee;
+  const perGram = weight > 0 ? net / weight : 0;
+  return {
+    valid: true, kind: 'melted', karat: 18, weight, perGram: geram18,
+    value, fee, net, perGramTotal: perGram,
+    assumptions: CALC_ASSUMPTIONS.melted,
+  };
+}
+
+/** تعویض طلای ۱۸ عیار: اعتبار طلای قدیم در برابر هزینه کامل طلای جدید */
+function exchangeGold({ oldWeight, newWeight, geram18, ojratPct = 0, soodPct = 0, taxPct = 0, oldFeePct = 0 } = {}) {
+  const fields = ['oldWeight', 'newWeight', 'oldValue', 'oldFee', 'oldCredit',
+    'newBase', 'newOjrat', 'newSood', 'newTax', 'newTotal', 'newPerGramTotal',
+    'difference', 'payable', 'refundable'];
+  if (!isCalcNumber(oldWeight) || !isCalcNumber(newWeight) || !isCalcNumber(geram18, Number.MIN_VALUE) ||
+      !isCalcPct(ojratPct) || !isCalcPct(soodPct) || !isCalcPct(taxPct) || !isCalcPct(oldFeePct)) {
+    return invalidCalc('exchange', fields, 'وزن‌ها، نرخ گرم ۱۸ یا درصدها نامعتبر است.');
+  }
+  const oldValue = oldWeight * geram18;
+  const oldFee = oldValue * (oldFeePct / 100);
+  const oldCredit = oldValue - oldFee;
+  const nb = buyGold({ weight: newWeight, geram18, ojratPct, soodPct, taxPct });
+  const difference = nb.total - oldCredit;
+  return {
+    valid: true, kind: 'exchange', karat: 18,
+    oldWeight, newWeight, oldFeePct,
+    oldValue, oldFee, oldCredit,
+    newBase: nb.base, newOjrat: nb.ojrat, newSood: nb.sood, newTax: nb.tax,
+    newTotal: nb.total, newPerGramTotal: nb.perGramTotal,
+    difference, payable: Math.max(difference, 0), refundable: Math.max(-difference, 0),
+    assumptions: CALC_ASSUMPTIONS.exchange,
+  };
+}
+
+/** قیمت سربه‌سر گرم ۱۸ برای طلای ساخته‌شده با فرض فروش و کسر کارمزد */
+function goldBreakEven({ geram18, ojratPct = 0, soodPct = 0, taxPct = 0, sellFeePct = 0 } = {}) {
+  const fields = ['buyPerGramTotal', 'currentSellNetPerGram', 'breakEvenGeram18', 'difference', 'differencePct'];
+  if (!isCalcNumber(geram18, Number.MIN_VALUE) ||
+      !isCalcPct(ojratPct) || !isCalcPct(soodPct) || !isCalcPct(taxPct) ||
+      !isCalcNumber(sellFeePct, 0, 100) || sellFeePct >= 100) {
+    return invalidCalc('goldBreakEven', fields, 'نرخ گرم ۱۸، درصدها یا کارمزد فروش نامعتبر است.');
+  }
+  const buy = madeGold({ weight: 1, geram18, ojratPct, soodPct, taxPct });
+  const keepRatio = 1 - sellFeePct / 100;
+  const currentSellNetPerGram = geram18 * keepRatio;
+  const breakEvenGeram18 = buy.perGramTotal / keepRatio;
+  const difference = breakEvenGeram18 - geram18;
+  return {
+    valid: true, kind: 'goldBreakEven', karat: 18, geram18, sellFeePct,
+    buyPerGramTotal: buy.perGramTotal,
+    currentSellNetPerGram,
+    breakEvenGeram18,
+    difference,
+    differencePct: (difference / geram18) * 100,
+    assumptions: CALC_ASSUMPTIONS.goldBreakEven,
+  };
+}
+
+/** ارزش نظری سکه ۱۸ عیار (یا پارسیان) بر پایه وزن، خلوص و نرخ گرم ۱۸ */
+function coinTheoretical({ coinKey, geram18, count = 1, at, versions, coeff } = {}) {
+  const fields = ['weight', 'purity', 'weight18Each', 'intrinsicEach', 'intrinsic'];
+  const c = resolveCoefficients({ at, versions, coeff });
+  const coin = typeof coinKey === 'string' ? (c.COINS[coinKey] || c.PARSIAN[coinKey]) : null;
+  if (!coin || !isCalcNumber(geram18, Number.MIN_VALUE) || !Number.isInteger(count) || count < 1) {
+    return invalidCalc('coinTheoretical', fields, 'نوع سکه، تعداد یا نرخ گرم ۱۸ نامعتبر است.');
+  }
+  const purity18 = c.CONST.KARAT / 24;
+  const weight18Each = coin.weight * (coin.purity / purity18);
+  const intrinsicEach = weight18Each * geram18;
+  return {
+    valid: true, kind: 'coinTheoretical', karat: 18, coinKey, count,
+    title: coin.title, weight: coin.weight, purity: coin.purity,
+    weight18Each, intrinsicEach, intrinsic: intrinsicEach * count,
+    assumptions: CALC_ASSUMPTIONS.coinTheoretical,
+  };
+}
+
+/** حباب سکه: اختلاف قیمت بازار و ارزش نظری (فقط موتور؛ در رابط نمایش داده نمی‌شود) */
+function coinBubble({ price, coinKey, geram18, count = 1, at, versions, coeff } = {}) {
+  const fields = ['price', 'intrinsicEach', 'intrinsic', 'bubbleEach', 'bubblePct', 'bubbleTotal', 'marketTotal'];
+  const t = coinTheoretical({ coinKey, geram18, count, at, versions, coeff });
+  if (!t.valid || !isCalcNumber(price)) {
+    return invalidCalc('coinBubble', fields,
+      !t.valid ? t.error : 'قیمت بازار یا تعداد سکه نامعتبر است.');
+  }
+  const bubbleEach = price - t.intrinsicEach;
+  const bubblePct = (bubbleEach / t.intrinsicEach) * 100;
+  return {
+    valid: true, kind: 'coinBubble', karat: 18, coinKey, count,
+    title: t.title, price, intrinsicEach: t.intrinsicEach, intrinsic: t.intrinsic,
+    bubbleEach, bubblePct, bubbleTotal: bubbleEach * count, marketTotal: price * count,
+    assumptions: CALC_ASSUMPTIONS.coinBubble,
+  };
+}
+
+/** قیمت سربه‌سر گرم ۱۸ برای سکه با کسر کارمزد فروش و صفرشدن حباب */
+function coinBreakEven({ price, coinKey, geram18, feePct = 0, count = 1, at, versions, coeff } = {}) {
+  const fields = ['price', 'feePct', 'totalCost', 'breakEvenMarketEach', 'breakEvenGeram18',
+    'currentIntrinsicEach', 'currentIntrinsic', 'requiredGoldChangePct'];
+  const t = coinTheoretical({ coinKey, geram18, count, at, versions, coeff });
+  if (!t.valid || !isCalcNumber(price) || !isCalcNumber(feePct, 0, 100) || feePct >= 100) {
+    return invalidCalc('coinBreakEven', fields,
+      !t.valid ? t.error : 'قیمت سکه یا کارمزد فروش نامعتبر است.');
+  }
+  const keepRatio = 1 - feePct / 100;
+  const breakEvenMarketEach = price / keepRatio;
+  const breakEvenGeram18 = breakEvenMarketEach / t.weight18Each;
+  return {
+    valid: true, kind: 'coinBreakEven', karat: 18, coinKey, count,
+    title: t.title, price, feePct,
+    totalCost: price * count,
+    breakEvenMarketEach, breakEvenGeram18,
+    currentIntrinsicEach: t.intrinsicEach, currentIntrinsic: t.intrinsic,
+    requiredGoldChangePct: ((breakEvenGeram18 / geram18) - 1) * 100,
+    assumptions: CALC_ASSUMPTIONS.coinBreakEven,
+  };
+}
+
 /** تبدیل واحدهای بازار: مثقال، گرم، سوت (هر ۱۰۰۰ سوت = ۱ گرم) */
 function convertUnits({ value, from, to, at, versions, coeff }) {
   const c = resolveCoefficients({ at, versions, coeff }).CONST;
@@ -230,10 +441,11 @@ function convertUnits({ value, from, to, at, versions, coeff }) {
 
 // خروجی برای Node (تست) و مرورگر
 const API = {
-  MONEY, ROUNDING, CONST, COINS, PARSIAN, PERSIAN_SOTS, COEFFICIENT_VERSIONS,
+  MONEY, ROUNDING, CONST, COINS, PARSIAN, PERSIAN_SOTS, COEFFICIENT_VERSIONS, CALC_ASSUMPTIONS,
   coefficientsAt, rialToToman, tomanToRial, convertMoney, roundTo, roundMoneyDisplay, roundWeight,
   karatToPurity, purityToKarat, priceForKarat,
   ratesFromMazaneh, ratesFromGeram18, buyGold, gramsForBudget, sellGold, parsianPrice, coinDeal, convertUnits,
+  madeGold, usedGold, meltedGold, exchangeGold, goldBreakEven, coinTheoretical, coinBubble, coinBreakEven,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined') window.GoldEngine = API;

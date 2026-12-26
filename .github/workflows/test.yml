@@ -35,6 +35,8 @@ jobs:
         run: node phase4.test.mjs
       - name: Phase 5 license and personal data tests
         run: node phase5.test.mjs
+      - name: Phase 6 gold calculators tests
+        run: node phase6.test.mjs
 
   php-api:
     runs-on: ubuntu-latest

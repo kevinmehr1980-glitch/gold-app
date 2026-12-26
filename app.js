@@ -3,7 +3,7 @@ import { state } from './config.js';
 import { $ } from './util.js';
 import { loadSettings, loadLive } from './storage.js';
 import { groupNumericInput } from './input.js';
-import { renderBuy, renderSell, renderAll } from './render.js';
+import { renderBuy, renderSell, renderUsed, renderExchange, renderMelted, renderAll } from './render.js';
 import { renderChartFromCache, refreshHistory } from './chart.js';
 import { initCoinType, initCoinEvents } from './coin.js';
 import { startLive } from './live.js';
@@ -24,6 +24,9 @@ document.addEventListener('input', e => {
 ['b-weight', 'b-unit', 'b-ojrat', 'b-sood', 'b-tax', 'b-budget']
   .forEach(id => $(id).addEventListener('input', renderBuy));
 ['s-weight', 's-fee'].forEach(id => $(id).addEventListener('input', renderSell));
+['u-weight', 'u-discount'].forEach(id => $(id).addEventListener('input', renderUsed));
+['x-old-weight', 'x-new-weight', 'x-old-fee'].forEach(id => $(id).addEventListener('input', renderExchange));
+['m-weight', 'm-fee'].forEach(id => $(id).addEventListener('input', renderMelted));
 initCoinEvents();
 initSettingsEvents();
 
@@ -33,7 +36,7 @@ $('c-group').setAttribute('aria-label', 'گروه سکه');
 $('c-type').setAttribute('aria-label', 'نوع سکه');
 $('set-mode').setAttribute('role', 'group');
 $('set-mode').setAttribute('aria-label', 'منبع نرخ');
-for (const id of ['buy-result', 'budget-result', 'sell-result', 'coin-result', 'badge', 'saveBtn']) {
+for (const id of ['buy-result', 'budget-result', 'sell-result', 'used-result', 'exchange-result', 'melted-result', 'coin-result', 'badge', 'saveBtn']) {
   $(id).setAttribute('aria-live', 'polite'); $(id).setAttribute('aria-atomic', 'true');
 }
 initIntro();
