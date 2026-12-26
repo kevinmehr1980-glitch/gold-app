@@ -257,8 +257,8 @@ for (const id of ['chart-title', 'chart-days', 'chart-ranges', 'goldChart', 'cha
 for (const range of ['24h', '3d', '7d', 'all']) {
   check('index/trial has chart range button: ' + range, index.includes('data-range="' + range + '"') && trialHtml.includes('data-range="' + range + '"'));
 }
-check('index/trial reference styles v29 and app v38', index.includes('styles.css?v=29') && trialHtml.includes('styles.css?v=29') &&
-  index.includes('app.js?v=38') && trialHtml.includes('trial.js?v=16') && read('trial.js').includes("import('./app.js?v=38')"));
+check('index/trial reference styles v30 and app v39', index.includes('styles.css?v=30') && trialHtml.includes('styles.css?v=30') &&
+  index.includes('app.js?v=39') && trialHtml.includes('trial.js?v=17') && read('trial.js').includes("import('./app.js?v=39')"));
 check('chart.js uses analytics core pure functions', ['parseHistory', 'computeSeriesStats', 'splitSegments', 'selectTradeMarkers',
   'formatJalali', 'formatTehranTime', 'setChartRange', 'initChartRangeEvents', 'getHistoryPoints'].every(fn => chartJs.includes(fn)));
 check('analytics.js uses compareRanges/coinBubble/simulateHistorical', analyticsJs.includes('compareRanges') &&
@@ -269,8 +269,8 @@ check('analytics.js/core have no network calls', !analyticsJs.includes('fetch(')
 check('wiring in app/render/config/sw', read('app.js').includes('initAnalytics') && read('app.js').includes('initChartRangeEvents') &&
   read('app.js').includes("'goldyab:portfolio'") && read('app.js').includes("'goldyab:range'") &&
   read('render.js').includes('renderAnalytics') && read('config.js').includes("chartRange: '7d'") &&
-  sw.includes('./analytics-core.js') && sw.includes('./analytics.js') && sw.includes('app.js?v=38') &&
-  sw.includes("const CACHE = 'goldyab-v65'") && sw.includes('styles.css?v=29'));
+  sw.includes('./analytics-core.js') && sw.includes('./analytics.js') && sw.includes('app.js?v=39') &&
+  sw.includes("const CACHE = 'goldyab-v66'") && sw.includes('styles.css?v=30'));
 check('portfolio add button differentiated from input', index.includes('id="pf-add"') && /class="btn" id="pf-add"/.test(index));
 check('CI runs phase8 and repo lists it', read('.github/workflows/test.yml').includes('phase8.test.mjs') &&
   read('repo.test.mjs').includes('phase8.test.mjs'));

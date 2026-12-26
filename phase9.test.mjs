@@ -292,14 +292,14 @@ check('live.js handles online reconnect and offline status', liveJs.includes("ad
 check('styles include quiet checkbox and history rows', styles.includes('.check-row') && styles.includes('.alert-history-row') &&
   styles.includes('.alert-kind') && styles.includes('.alert-history-head'));
 for (const [name, text, token] of [
-  ['index styles v29', index, 'styles.css?v=29'], ['trial styles v29', trialHtml, 'styles.css?v=29'],
-  ['index app v38', index, 'app.js?v=38'], ['trial script v16', trialHtml, 'trial.js?v=16'],
-  ['trial.js imports app v38', read('trial.js'), "import('./app.js?v=38')"],
-  ['sw cache v65', sw, "const CACHE = 'goldyab-v65'"], ['sw app v38', sw, './app.js?v=38'],
-  ['sw styles v29', sw, './styles.css?v=29'], ['sw trial v16', sw, './trial.js?v=16'],
+  ['index styles v30', index, 'styles.css?v=30'], ['trial styles v30', trialHtml, 'styles.css?v=30'],
+  ['index app v39', index, 'app.js?v=39'], ['trial script v17', trialHtml, 'trial.js?v=17'],
+  ['trial.js imports app v39', read('trial.js'), "import('./app.js?v=39')"],
+  ['sw cache v66', sw, "const CACHE = 'goldyab-v66'"], ['sw app v39', sw, './app.js?v=39'],
+  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v17', sw, './trial.js?v=17'],
 ]) check('version pointer ' + name, text.includes(token));
 check('sw includes alerts modules', sw.includes('./alerts-core.js') && sw.includes('./alerts.js'));
-check('mk-trial version matches trial script', read('scripts/mk-trial.mjs').includes("TRIAL_JS_VERSION = '16'"));
+check('mk-trial version matches trial script', read('scripts/mk-trial.mjs').includes("TRIAL_JS_VERSION = '17'"));
 check('CI runs phase9 and repo test lists it', read('.github/workflows/test.yml').includes('phase9.test.mjs') &&
   read('repo.test.mjs').includes('phase9.test.mjs'));
 

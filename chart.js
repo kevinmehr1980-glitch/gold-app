@@ -144,7 +144,8 @@ function renderChart(points) {
 
   const dd = stats.drawdown;
   const daysSpan = (stats.to - stats.from) / 86400000;
-  const rangeText = `${fa(A.formatJalali(stats.from))} تا ${fa(A.formatJalali(stats.to))}`;
+  const fromDate = fa(A.formatJalali(stats.from));
+  const toDate = fa(A.formatJalali(stats.to));
   const ddMax = dd.maxDrawdownPct > 0
     ? `<span class="stat-value neg">${fmt2(dd.maxDrawdownPct)}٪</span><span class="stat-sub">${fmtM(dd.maxDrawdownAbs)} تومان</span>`
     : '<span class="stat-value">ندارد</span>';
@@ -155,7 +156,7 @@ function renderChart(points) {
     <div class="stats-panel">
       <div class="stats-range-row">
         <span class="stats-range-label">بازه واقعی</span>
-        <span class="stats-range-value">${rangeText}</span>
+        <span class="stats-range-value"><span class="stats-date" dir="ltr">${fromDate}</span><span class="stats-date-sep">تا</span><span class="stats-date" dir="ltr">${toDate}</span></span>
       </div>
       <div class="stats-tiles">
         <div class="stat-tile">

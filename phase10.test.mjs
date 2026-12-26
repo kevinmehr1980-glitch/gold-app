@@ -179,12 +179,12 @@ check('ui.js updates document theme-color meta and theme button label', uiJs.inc
 
 // ---------- ۷) نسخه‌ها، کش، trial و CI ----------
 for (const [name, text, token] of [
-  ['index styles v29', index, 'styles.css?v=29'], ['trial styles v29', trialHtml, 'styles.css?v=29'],
-  ['index app v38', index, 'app.js?v=38'], ['trial script v16', trialHtml, 'trial.js?v=16'],
-  ['trial.js imports app v38', read('trial.js'), "import('./app.js?v=38')"],
-  ['sw cache v65', sw, "const CACHE = 'goldyab-v65'"], ['sw app v38', sw, './app.js?v=38'],
-  ['sw styles v29', sw, './styles.css?v=29'], ['sw trial v16', sw, './trial.js?v=16'],
-  ['sw design-core', sw, './design-core.js'], ['mk-trial v16', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '16'"],
+  ['index styles v30', index, 'styles.css?v=30'], ['trial styles v30', trialHtml, 'styles.css?v=30'],
+  ['index app v39', index, 'app.js?v=39'], ['trial script v17', trialHtml, 'trial.js?v=17'],
+  ['trial.js imports app v39', read('trial.js'), "import('./app.js?v=39')"],
+  ['sw cache v66', sw, "const CACHE = 'goldyab-v66'"], ['sw app v39', sw, './app.js?v=39'],
+  ['sw styles v30', sw, './styles.css?v=30'], ['sw trial v17', sw, './trial.js?v=17'],
+  ['sw design-core', sw, './design-core.js'], ['mk-trial v17', read('scripts/mk-trial.mjs'), "TRIAL_JS_VERSION = '17'"],
 ]) check('version pointer ' + name, text.includes(token));
 check('sw design-core is in MODULES not TRIAL', /const MODULES = \[[^\]]*'\.\/design-core\.js'/.test(sw) &&
   !/const TRIAL = \[[^\]]*'\.\/design-core\.js'/.test(sw));
