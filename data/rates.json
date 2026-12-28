@@ -1,7 +1,7 @@
 {
- "fetchedAt": "2026-12-28T11:59:14.562Z",
- "siteTime": "December 28, 2026 11:59",
- "siteTimeFa": "1405/10/07 15:29",
+ "fetchedAt": "2026-12-28T12:00:57.897Z",
+ "siteTime": "December 28, 2026 12:00",
+ "siteTimeFa": "1405/10/07 15:30",
  "usd": {
   "sell": 289500,
   "buy": 289300
@@ -13,7 +13,7 @@
  "mithqal": 106880000,
  "emami": {
   "sell": 250000000,
-  "buy": 247500000
+  "buy": 247000000
  },
  "bahar": {
   "sell": 242000000,
